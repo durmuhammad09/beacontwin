@@ -1,0 +1,10 @@
+{
+  "errors": [
+    {
+      "message": "Access denied for orders field.",
+      "extensions": {
+        "code": "ACCESS_DENIED"
+      }
+    }
+  ]
+}

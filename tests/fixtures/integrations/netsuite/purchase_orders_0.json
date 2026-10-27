@@ -1,0 +1,50 @@
+{
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://1234567-sb1.suitetalk.api.netsuite.com/services/rest/query/v1/suiteql?limit=2&offset=0"
+    },
+    {
+      "rel": "next",
+      "href": "https://1234567-sb1.suitetalk.api.netsuite.com/services/rest/query/v1/suiteql?limit=2&offset=2"
+    }
+  ],
+  "count": 2,
+  "hasMore": true,
+  "items": [
+    {
+      "links": [],
+      "poid": "9001",
+      "tranid": "PO-1",
+      "trandate": "@D5@",
+      "duedate": "@D1@",
+      "status": "B",
+      "vendor": "501",
+      "currency": "USD",
+      "line": "1",
+      "item": "101",
+      "location": "1",
+      "quantity": "200",
+      "rate": "12.25",
+      "expected": "@D1@"
+    },
+    {
+      "links": [],
+      "poid": "9001",
+      "tranid": "PO-1",
+      "trandate": "@D5@",
+      "duedate": "@D1@",
+      "status": "D",
+      "vendor": "501",
+      "currency": "USD",
+      "line": "2",
+      "item": "102",
+      "location": "2",
+      "quantity": "50",
+      "rate": "3.00",
+      "expected": null
+    }
+  ],
+  "offset": 0,
+  "totalResults": 4
+}

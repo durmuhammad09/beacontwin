@@ -1,0 +1,4 @@
+product_external_id,location_external_id,on_hand,lot_code,updated_at
+P1,L1,120,,2026-01-10
+P1,L2,40,,2026-01-10
+P2,L1,500.5,,2026-01-12

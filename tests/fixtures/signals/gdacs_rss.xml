@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:gdacs="http://www.gdacs.org" xmlns:geo="http://www.w3.org/2003/01/geo/wgs84_pos#">
+  <channel>
+    <title>GDACS RSS information</title>
+    <link>https://www.gdacs.org/</link>
+    <description>Global Disaster Alert and Coordination System (fixture)</description>
+    <item>
+      <title>Red flood alert in Pakistan</title>
+      <description>Flood in Sindh</description>
+      <link>https://www.gdacs.org/report.aspx?eventtype=FL&amp;eventid=1102</link>
+      <pubDate>@START_RFC@</pubDate>
+      <gdacs:fromdate>@START_RFC@</gdacs:fromdate>
+      <gdacs:todate>@END_RFC@</gdacs:todate>
+      <gdacs:eventtype>FL</gdacs:eventtype>
+      <gdacs:eventid>1102</gdacs:eventid>
+      <gdacs:alertlevel>Red</gdacs:alertlevel>
+      <gdacs:country>Pakistan</gdacs:country>
+      <gdacs:iso3>PAK</gdacs:iso3>
+      <geo:Point><geo:lat>24.90</geo:lat><geo:long>67.20</geo:long></geo:Point>
+    </item>
+    <item>
+      <title>Orange earthquake alert in Japan</title>
+      <link>https://www.gdacs.org/report.aspx?eventtype=EQ&amp;eventid=2201</link>
+      <pubDate>@START_RFC@</pubDate>
+      <gdacs:fromdate>@START_RFC@</gdacs:fromdate>
+      <gdacs:todate>@END_RFC@</gdacs:todate>
+      <gdacs:eventtype>EQ</gdacs:eventtype>
+      <gdacs:eventid>2201</gdacs:eventid>
+      <gdacs:alertlevel>Orange</gdacs:alertlevel>
+      <gdacs:iso3>JPN</gdacs:iso3>
+      <geo:lat>35.0</geo:lat>
+      <geo:long>139.0</geo:long>
+    </item>
+    <item>
+      <title>Orange drought alert in Pakistan</title>
+      <link>https://www.gdacs.org/report.aspx?eventtype=DR&amp;eventid=3301</link>
+      <gdacs:fromdate>@START_RFC@</gdacs:fromdate>
+      <gdacs:todate>@END_RFC@</gdacs:todate>
+      <gdacs:eventtype>DR</gdacs:eventtype>
+      <gdacs:eventid>3301</gdacs:eventid>
+      <gdacs:alertlevel>Orange</gdacs:alertlevel>
+      <gdacs:iso3>PAK</gdacs:iso3>
+    </item>
+    <item>
+      <title>Green cyclone with no point and unknown country</title>
+      <gdacs:eventtype>TC</gdacs:eventtype>
+      <gdacs:eventid>4401</gdacs:eventid>
+      <gdacs:alertlevel>Green</gdacs:alertlevel>
+      <gdacs:iso3>XXX</gdacs:iso3>
+    </item>
+    <item>
+      <title>Broken item without an event id</title>
+      <gdacs:eventtype>FL</gdacs:eventtype>
+      <gdacs:alertlevel>Red</gdacs:alertlevel>
+    </item>
+  </channel>
+</rss>

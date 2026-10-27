@@ -1,0 +1,3 @@
+external_id,product_external_id,supplier_external_id,location_external_id,quantity,unit_cost,currency,order_date,expected_date,status,updated_at
+PO1-10,P1,S1,L1,200,12.25,USD,2026-02-01,2026-02-10,OPEN,2026-02-01
+PO1-20,P2,S2,L1,300,,,2026-02-01,2026-02-12,OPEN,2026-02-01

@@ -1,0 +1,44 @@
+{
+  "id": "evt_1RecordedStripeEvent",
+  "object": "event",
+  "api_version": "2024-06-20",
+  "created": 1792231500,
+  "type": "customer.subscription.updated",
+  "livemode": false,
+  "pending_webhooks": 1,
+  "data": {
+    "object": {
+      "id": "sub_1RecordedStripeSub",
+      "object": "subscription",
+      "customer": "cus_RecordedCustomer",
+      "status": "active",
+      "cancel_at_period_end": false,
+      "current_period_start": 1792231200,
+      "current_period_end": 1794909600,
+      "metadata": {
+        "company_id": "1",
+        "checkout_ref": "recorded-ref"
+      },
+      "items": {
+        "object": "list",
+        "data": [
+          {
+            "id": "si_RecordedItem",
+            "object": "subscription_item",
+            "quantity": 4,
+            "price": {
+              "id": "price_growth_recorded",
+              "object": "price",
+              "recurring": {"interval": "month", "interval_count": 1},
+              "unit_amount": 19900,
+              "currency": "usd"
+            }
+          }
+        ]
+      }
+    },
+    "previous_attributes": {
+      "status": "incomplete"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+data: {"id":"chatcmpl-S1","object":"chat.completion.chunk","created":1792226402,"model":"gpt-test","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-S1","object":"chat.completion.chunk","created":1792226402,"model":"gpt-test","choices":[{"index":0,"delta":{"content":"You have 1,000 units "},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-S1","object":"chat.completion.chunk","created":1792226402,"model":"gpt-test","choices":[{"index":0,"delta":{"content":"of ALPHA-001."},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-S1","object":"chat.completion.chunk","created":1792226402,"model":"gpt-test","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: {"id":"chatcmpl-S1","object":"chat.completion.chunk","created":1792226402,"model":"gpt-test","choices":[],"usage":{"prompt_tokens":790,"completion_tokens":12,"total_tokens":802}}
+
+data: [DONE]
+

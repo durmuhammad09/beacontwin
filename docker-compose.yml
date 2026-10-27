@@ -1,0 +1,112 @@
+# Full stack: PostgreSQL + Redis + API + background worker + dashboard.
+#
+#   cp .env.example .env      # then set JWT_SECRET_KEY and POSTGRES_PASSWORD
+#   docker compose up --build
+#
+# API:        http://localhost:8000/docs
+# Dashboard:  http://localhost:8501   (internal Streamlit tool)
+# Web app:    http://localhost:3000   (customer frontend, web/)
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: supply_chain_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d supply_chain_db"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/supply_chain_db
+      RATE_LIMIT_STORAGE_URI: redis://redis:6379
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+    # Liveness for the orchestrator; /health/ready (database, Redis, worker) is for load balancers and monitoring.
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "8000:8000"
+
+  # Nightly risk snapshot, alerts and notifications (worker.py). Runs are claimed in the
+  # job_runs table, so a restart or a second worker never runs a night twice.
+  worker:
+    build: .
+    command: ["python", "worker.py"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/supply_chain_db
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started   # the API container applies the migrations
+    healthcheck:
+      disable: true   # the image's HEALTHCHECK probes the API port; the worker's liveness is its heartbeat (/health/ready on the API)
+    restart: unless-stopped
+
+  # Daily encrypted database backup (3.3): `scripts/backup_db.py`, then prune. Needs BACKUP_ENCRYPTION_KEY in .env.
+  # Files go to the `backups` volume; copy that volume off the host (or set BACKUP_S3_BUCKET) - a backup on the
+  # same disk as the database is not a backup. Restore: docs/security/backup-dr.md.
+  backup:
+    build: .
+    command: ["sh", "-c", "while true; do python scripts/backup_db.py && python scripts/backup_db.py prune; sleep 86400; done"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/supply_chain_db
+    volumes:
+      - backups:/app/backups
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+  dashboard:
+    build: .
+    command: ["streamlit", "run", "streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501", "--browser.gatherUsageStats=false"]
+    environment:
+      API_URL: http://api:8000
+    depends_on:
+      - api
+    healthcheck:
+      disable: true
+    ports:
+      - "8501:8501"
+
+  # Customer web frontend (3.11, web/): Next.js with server-side (BFF) sign-in. The browser only talks to this
+  # service; it calls the API at API_BASE_URL (never exposed to the browser). Tokens live in httpOnly cookies.
+  # Over plain http (localhost) the cookies cannot be "Secure": SESSION_COOKIE_SECURE=false below. Behind HTTPS
+  # (the production setup) set it to true and set APP_ORIGIN to the public URL.
+  # SSO: set SSO_DASHBOARD_URL in .env to this app's public URL (http://localhost:3000).
+  web:
+    build: ./web
+    environment:
+      API_BASE_URL: http://api:8000
+      APP_ORIGIN: ${WEB_APP_ORIGIN:-http://localhost:3000}
+      SESSION_COOKIE_SECURE: ${WEB_COOKIE_SECURE:-false}
+      SESSION_COOKIE_SAMESITE: lax
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  backups:

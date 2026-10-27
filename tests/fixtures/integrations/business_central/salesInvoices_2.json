@@ -1,0 +1,48 @@
+{
+  "@odata.context": "https://api.businesscentral.dynamics.com/v2.0/production/api/v2.0/$metadata#companies(22222222-2222-2222-2222-222222222222)/salesInvoices",
+  "value": [
+    {
+      "id": "d0000000-0000-0000-0000-000000000002",
+      "postingDate": "@D3@",
+      "status": "Open",
+      "lastModifiedDateTime": "2026-03-09T10:00:00.000Z",
+      "salesInvoiceLines": [
+        {
+          "id": "e0000000-0000-0000-0000-000000000005",
+          "documentId": "d0000000-0000-0000-0000-000000000002",
+          "sequence": 10000,
+          "itemId": "c0000000-0000-0000-0000-000000000001",
+          "lineType": "Item",
+          "quantity": 2,
+          "locationId": "a0000000-0000-0000-0000-000000000001"
+        }
+      ]
+    },
+    {
+      "id": "d0000000-0000-0000-0000-000000000003",
+      "postingDate": "@D2@",
+      "status": "Open",
+      "lastModifiedDateTime": "2026-03-10T10:00:00.000Z",
+      "salesInvoiceLines": [
+        {
+          "id": "e0000000-0000-0000-0000-000000000006",
+          "documentId": "d0000000-0000-0000-0000-000000000003",
+          "sequence": 10000,
+          "itemId": "c0000000-0000-0000-0000-000000000001",
+          "lineType": "Item",
+          "quantity": 4,
+          "locationId": "00000000-0000-0000-0000-000000000000"
+        },
+        {
+          "id": "e0000000-0000-0000-0000-000000000007",
+          "documentId": "d0000000-0000-0000-0000-000000000003",
+          "sequence": 10000,
+          "itemId": "c0000000-0000-0000-0000-000000000002",
+          "lineType": "Item",
+          "quantity": "lots",
+          "locationId": "a0000000-0000-0000-0000-000000000002"
+        }
+      ]
+    }
+  ]
+}

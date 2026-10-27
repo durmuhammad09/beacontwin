@@ -1,0 +1,12 @@
+{
+  "id": "cs_test_a1recorded",
+  "object": "checkout.session",
+  "client_reference_id": "1",
+  "customer": null,
+  "mode": "subscription",
+  "status": "open",
+  "payment_status": "unpaid",
+  "success_url": "http://localhost:8501?billing=success",
+  "cancel_url": "http://localhost:8501?billing=cancel",
+  "url": "https://checkout.stripe.com/c/pay/cs_test_a1recorded"
+}

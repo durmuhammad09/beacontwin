@@ -1,0 +1,24 @@
+{
+  "data": {
+    "bulkOperationRunQuery": {
+      "bulkOperation": null,
+      "userErrors": [
+        {
+          "field": null,
+          "message": "A bulk query operation for this app and shop is already in progress: gid://shopify/BulkOperation/54."
+        }
+      ]
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 10,
+      "actualQueryCost": 5,
+      "throttleStatus": {
+        "maximumAvailable": 1000.0,
+        "currentlyAvailable": 900,
+        "restoreRate": 100
+      }
+    }
+  }
+}

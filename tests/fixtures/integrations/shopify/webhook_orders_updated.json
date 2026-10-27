@@ -1,0 +1,13 @@
+{
+  "id": 1002,
+  "created_at": "@D2@T10:00:00Z",
+  "processed_at": "@D2@T10:00:05Z",
+  "cancelled_at": null,
+  "line_items": [
+    {
+      "id": 3,
+      "sku": "TSHIRT-S",
+      "quantity": 2
+    }
+  ]
+}

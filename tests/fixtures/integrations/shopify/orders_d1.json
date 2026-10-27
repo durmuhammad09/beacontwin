@@ -1,0 +1,131 @@
+{
+  "data": {
+    "orders": {
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": null
+      },
+      "nodes": [
+        {
+          "id": "gid://shopify/Order/1004",
+          "createdAt": "@D1@T10:00:00Z",
+          "processedAt": "@D1@T10:00:05Z",
+          "updatedAt": "@D1@T11:00:00Z",
+          "cancelledAt": null,
+          "test": false,
+          "lineItems": {
+            "pageInfo": {
+              "hasNextPage": false,
+              "endCursor": null
+            },
+            "nodes": [
+              {
+                "id": "gid://shopify/LineItem/5",
+                "sku": "MUG-1",
+                "quantity": 4,
+                "currentQuantity": 4,
+                "refundableQuantity": 4,
+                "variant": {
+                  "id": "gid://shopify/ProductVariant/0",
+                  "inventoryItem": {
+                    "id": "gid://shopify/InventoryItem/104"
+                  }
+                }
+              },
+              {
+                "id": "gid://shopify/LineItem/6",
+                "sku": "custom",
+                "quantity": 1,
+                "currentQuantity": 1,
+                "refundableQuantity": 1,
+                "variant": null
+              },
+              {
+                "id": "gid://shopify/LineItem/7",
+                "sku": null,
+                "quantity": 1,
+                "currentQuantity": 1,
+                "refundableQuantity": 1,
+                "variant": {
+                  "id": "gid://shopify/ProductVariant/0",
+                  "inventoryItem": {
+                    "id": "gid://shopify/InventoryItem/104"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "gid://shopify/Order/1005",
+          "createdAt": "@D1@T10:00:00Z",
+          "processedAt": "@D1@T10:00:05Z",
+          "updatedAt": "@D1@T11:00:00Z",
+          "cancelledAt": null,
+          "test": true,
+          "lineItems": {
+            "pageInfo": {
+              "hasNextPage": false,
+              "endCursor": null
+            },
+            "nodes": [
+              {
+                "id": "gid://shopify/LineItem/8",
+                "sku": "MUG-1",
+                "quantity": 100,
+                "currentQuantity": 100,
+                "refundableQuantity": 100,
+                "variant": {
+                  "id": "gid://shopify/ProductVariant/0",
+                  "inventoryItem": {
+                    "id": "gid://shopify/InventoryItem/104"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "gid://shopify/Order/1007",
+          "createdAt": "@D1@T10:00:00Z",
+          "processedAt": "@D1@T10:00:05Z",
+          "updatedAt": "@D1@T11:00:00Z",
+          "cancelledAt": "@D1@T12:00:00Z",
+          "test": false,
+          "lineItems": {
+            "pageInfo": {
+              "hasNextPage": false,
+              "endCursor": null
+            },
+            "nodes": [
+              {
+                "id": "gid://shopify/LineItem/9",
+                "sku": "TSHIRT-M",
+                "quantity": 9,
+                "currentQuantity": 9,
+                "refundableQuantity": 0,
+                "variant": {
+                  "id": "gid://shopify/ProductVariant/0",
+                  "inventoryItem": {
+                    "id": "gid://shopify/InventoryItem/102"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 10,
+      "actualQueryCost": 5,
+      "throttleStatus": {
+        "maximumAvailable": 1000.0,
+        "currentlyAvailable": 900,
+        "restoreRate": 100
+      }
+    }
+  }
+}

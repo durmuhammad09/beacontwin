@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Logistics blog (fixture)</title>
+  <entry>
+    <title>Strike at Globex Freight terminal</title>
+    <link href="https://blog.example.com/globex-strike"/>
+    <id>tag:blog.example.com,2026:1</id>
+    <updated>@PUB_ISO@</updated>
+    <summary>Dockworkers of Globex Freight walk out.</summary>
+  </entry>
+  <entry>
+    <title>Weekly roundup</title>
+    <link href="https://blog.example.com/roundup"/>
+    <id>tag:blog.example.com,2026:2</id>
+    <updated>@PUB_ISO@</updated>
+  </entry>
+</feed>

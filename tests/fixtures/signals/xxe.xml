@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!DOCTYPE rss [
+  <!ENTITY xxe SYSTEM "file:///etc/passwd">
+  <!ENTITY lol "lol">
+]>
+<rss version="2.0">
+  <channel>
+    <title>&xxe;</title>
+    <item><title>&xxe; &lol; Acme Components</title><guid>x1</guid></item>
+  </channel>
+</rss>

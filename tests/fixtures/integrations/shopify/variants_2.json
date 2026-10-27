@@ -1,0 +1,41 @@
+{
+  "data": {
+    "productVariants": {
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": null
+      },
+      "nodes": [
+        {
+          "id": "gid://shopify/ProductVariant/14",
+          "sku": "MUG-1",
+          "title": "Default Title",
+          "price": "9.50",
+          "updatedAt": "2026-10-01T10:00:00Z",
+          "inventoryItem": {
+            "id": "gid://shopify/InventoryItem/104",
+            "tracked": false,
+            "unitCost": {
+              "amount": "2.25",
+              "currencyCode": "USD"
+            }
+          },
+          "product": {
+            "title": "Mug"
+          }
+        }
+      ]
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 10,
+      "actualQueryCost": 5,
+      "throttleStatus": {
+        "maximumAvailable": 1000.0,
+        "currentlyAvailable": 900,
+        "restoreRate": 100
+      }
+    }
+  }
+}

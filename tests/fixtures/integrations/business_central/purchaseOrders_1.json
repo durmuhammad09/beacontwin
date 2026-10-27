@@ -1,0 +1,86 @@
+{
+  "@odata.context": "https://api.businesscentral.dynamics.com/v2.0/production/api/v2.0/$metadata#companies(22222222-2222-2222-2222-222222222222)/purchaseOrders",
+  "value": [
+    {
+      "id": "f0000000-0000-0000-0000-000000000001",
+      "number": "106001",
+      "orderDate": "@D5@",
+      "postingDate": "@D5@",
+      "vendorId": "b0000000-0000-0000-0000-000000000001",
+      "vendorNumber": "10000",
+      "vendorName": "Fabrikam Metals",
+      "currencyCode": "",
+      "requestedReceiptDate": "@D0@",
+      "fullyReceived": false,
+      "status": "Open",
+      "lastModifiedDateTime": "2026-03-11T10:00:00.000Z",
+      "purchaseOrderLines": [
+        {
+          "id": "f1000000-0000-0000-0000-000000000001",
+          "documentId": "f0000000-0000-0000-0000-000000000001",
+          "sequence": 10000,
+          "itemId": "c0000000-0000-0000-0000-000000000001",
+          "lineType": "Item",
+          "quantity": 200,
+          "directUnitCost": 12.25,
+          "expectedReceiptDate": "@D1@",
+          "receivedQuantity": 0,
+          "locationId": "a0000000-0000-0000-0000-000000000001"
+        },
+        {
+          "id": "f1000000-0000-0000-0000-000000000002",
+          "documentId": "f0000000-0000-0000-0000-000000000001",
+          "sequence": 10000,
+          "itemId": "c0000000-0000-0000-0000-000000000002",
+          "lineType": "Item",
+          "quantity": 50,
+          "directUnitCost": 3.0,
+          "expectedReceiptDate": "@D1@",
+          "receivedQuantity": 10,
+          "locationId": "a0000000-0000-0000-0000-000000000002"
+        },
+        {
+          "id": "f1000000-0000-0000-0000-000000000003",
+          "documentId": "f0000000-0000-0000-0000-000000000001",
+          "sequence": 10000,
+          "itemId": "00000000-0000-0000-0000-000000000000",
+          "lineType": "Comment",
+          "quantity": 1,
+          "directUnitCost": 0,
+          "expectedReceiptDate": "@D1@",
+          "receivedQuantity": 0,
+          "locationId": "00000000-0000-0000-0000-000000000000"
+        }
+      ]
+    },
+    {
+      "id": "f0000000-0000-0000-0000-000000000002",
+      "number": "106002",
+      "orderDate": "@D5@",
+      "postingDate": "@D5@",
+      "vendorId": "b0000000-0000-0000-0000-000000000002",
+      "vendorNumber": "10000",
+      "vendorName": "Fabrikam Metals",
+      "currencyCode": "",
+      "requestedReceiptDate": "@D0@",
+      "fullyReceived": true,
+      "status": "Open",
+      "lastModifiedDateTime": "2026-03-12T10:00:00.000Z",
+      "purchaseOrderLines": [
+        {
+          "id": "f1000000-0000-0000-0000-000000000004",
+          "documentId": "f0000000-0000-0000-0000-000000000002",
+          "sequence": 10000,
+          "itemId": "c0000000-0000-0000-0000-000000000002",
+          "lineType": "Item",
+          "quantity": 30,
+          "directUnitCost": 3.2,
+          "expectedReceiptDate": "@D4@",
+          "receivedQuantity": 30,
+          "locationId": "a0000000-0000-0000-0000-000000000001"
+        }
+      ]
+    }
+  ],
+  "@odata.nextLink": "https://api.businesscentral.dynamics.com/v2.0/production/api/v2.0/companies(22222222-2222-2222-2222-222222222222)/purchaseOrders?$skiptoken=2"
+}

@@ -1,0 +1,38 @@
+{
+  "data": {
+    "locations": {
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "LOCCURSOR1"
+      },
+      "nodes": [
+        {
+          "id": "gid://shopify/Location/1",
+          "name": "Main Warehouse",
+          "isActive": true,
+          "address": {
+            "countryCode": "US",
+            "city": "Newark"
+          }
+        },
+        {
+          "id": "gid://shopify/Location/9",
+          "name": "",
+          "isActive": true,
+          "address": null
+        }
+      ]
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 10,
+      "actualQueryCost": 5,
+      "throttleStatus": {
+        "maximumAvailable": 1000.0,
+        "currentlyAvailable": 900,
+        "restoreRate": 100
+      }
+    }
+  }
+}

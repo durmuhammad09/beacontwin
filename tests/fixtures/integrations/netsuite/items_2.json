@@ -1,0 +1,30 @@
+{
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://1234567-sb1.suitetalk.api.netsuite.com/services/rest/query/v1/suiteql?limit=2&offset=2"
+    }
+  ],
+  "count": 2,
+  "hasMore": false,
+  "items": [
+    {
+      "links": [],
+      "id": "103",
+      "itemid": "FG-100",
+      "displayname": "",
+      "itemtype": "Assembly",
+      "cost": "30.5"
+    },
+    {
+      "links": [],
+      "id": "104",
+      "itemid": "BAD-104",
+      "displayname": "Broken",
+      "itemtype": "InvtPart",
+      "cost": "n/a"
+    }
+  ],
+  "offset": 2,
+  "totalResults": 4
+}

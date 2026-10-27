@@ -1,0 +1,3 @@
+external_id,name,location,lead_time,reliability,updated_at
+S1,Acme Steel,Hamilton,5,0.95,2026-01-10
+S2,Borealis Plastics,Montreal,9,0.88,2026-01-12

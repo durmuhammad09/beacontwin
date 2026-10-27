@@ -1,0 +1,11 @@
+{
+  "type": "https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.2",
+  "title": "Unauthorized",
+  "status": 401,
+  "o:errorDetails": [
+    {
+      "detail": "Invalid login attempt.",
+      "o:errorCode": "INVALID_LOGIN"
+    }
+  ]
+}

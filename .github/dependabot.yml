@@ -1,0 +1,27 @@
+﻿# 3.3: weekly update PRs. Security updates are opened as soon as an advisory is published (GitHub setting
+# "Dependabot security updates"); these entries add the routine version updates.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      opentelemetry:
+        patterns: ["opentelemetry-*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: terraform
+    directory: /infra/terraform/aws
+    schedule:
+      interval: weekly

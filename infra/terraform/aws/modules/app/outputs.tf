@@ -1,0 +1,23 @@
+output "alb_dns_name" {
+  value = aws_lb.this.dns_name
+}
+
+output "alb_arn_suffix" {
+  value = aws_lb.this.arn_suffix
+}
+
+output "target_group_arn_suffix" {
+  value = aws_lb_target_group.api.arn_suffix
+}
+
+output "cluster_arn" {
+  value = aws_ecs_cluster.this.arn
+}
+
+output "cluster_name" {
+  value = aws_ecs_cluster.this.name
+}
+
+output "log_group_names" {
+  value = { for key, group in aws_cloudwatch_log_group.app : key => group.name }
+}

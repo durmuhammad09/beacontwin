@@ -1,0 +1,23 @@
+{
+  "@odata.context": "https://api.businesscentral.dynamics.com/v2.0/production/api/v2.0/$metadata#companies(22222222-2222-2222-2222-222222222222)/items",
+  "value": [
+    {
+      "id": "c0000000-0000-0000-0000-000000000003",
+      "number": "BAD-003",
+      "displayName": "Broken Item",
+      "displayName2": "",
+      "type": "Inventory",
+      "itemCategoryId": "00000000-0000-0000-0000-000000000000",
+      "itemCategoryCode": "",
+      "blocked": false,
+      "gtin": "",
+      "inventory": 5,
+      "unitPrice": "n/a",
+      "priceIncludesTax": false,
+      "unitCost": 1,
+      "taxGroupCode": "",
+      "baseUnitOfMeasureCode": "PCS",
+      "lastModifiedDateTime": "2026-03-07T00:00:00Z"
+    }
+  ]
+}

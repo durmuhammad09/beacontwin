@@ -1,0 +1,3 @@
+external_id,code,name,type,country,city,timezone,is_active,updated_at
+L1,TOR-DC,Toronto DC,DC,CA,Toronto,America/Toronto,true,2026-01-10
+L2,NYC-WH,New York Warehouse,WAREHOUSE,US,New York,America/New_York,true,2026-01-11

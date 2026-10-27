@@ -1,0 +1,23 @@
+{
+  "data": {
+    "node": {
+      "id": "gid://shopify/BulkOperation/55",
+      "status": "COMPLETED",
+      "errorCode": null,
+      "objectCount": "0",
+      "url": null,
+      "partialDataUrl": null
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 10,
+      "actualQueryCost": 5,
+      "throttleStatus": {
+        "maximumAvailable": 1000.0,
+        "currentlyAvailable": 900,
+        "restoreRate": 100
+      }
+    }
+  }
+}

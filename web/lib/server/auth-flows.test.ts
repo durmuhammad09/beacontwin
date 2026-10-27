@@ -1,0 +1,194 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ACCESS_COOKIE, MFA_COOKIE, REFRESH_COOKIE, SSO_VERIFIER_COOKIE } from "./config";
+import { currentUser, login, logout, ssoDiscover, ssoExchange, verifyMfa } from "./auth-flows";
+import { resetRefreshState } from "./session";
+import { fakeJar, jsonResponse, tokenBody } from "./testing";
+import { createHash } from "node:crypto";
+
+const TEST_PW = "test-password-1";  // pragma: allowlist secret
+const fetchMock = vi.fn();
+
+beforeEach(() => {
+  resetRefreshState();
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubEnv("API_BASE_URL", "http://api.test:8000");
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe("login", () => {
+  it("stores the tokens only in httpOnly cookies and returns just the user", async () => {
+    const jar = fakeJar();
+    const tokens = tokenBody(1);
+    fetchMock.mockResolvedValue(jsonResponse(tokens));
+
+    const result = await login(jar, { email: "a@example.com", password: TEST_PW });
+
+    expect(result.status).toBe(200);
+    expect(JSON.stringify(result.body)).not.toContain("access-1");
+    expect(JSON.stringify(result.body)).not.toContain(tokens.refresh_token);
+    expect(result.body.user).toBeTruthy();
+    expect(jar.store.get(ACCESS_COOKIE)).toBe("access-1");
+    expect(jar.store.get(REFRESH_COOKIE)).toBe(tokens.refresh_token);
+  });
+
+  it("keeps the MFA token in a path-scoped httpOnly cookie, not in the response", async () => {
+    const jar = fakeJar();
+    fetchMock.mockResolvedValue(jsonResponse({ mfa_required: true, mfa_token: "mfa-secret-token", expires_in: 300 }));
+
+    const result = await login(jar, { email: "a@example.com", password: TEST_PW });
+
+    expect(result.body).toEqual({ mfa_required: true });
+    const write = jar.writes.find((w) => w.name === MFA_COOKIE)!;
+    expect(write.value).toBe("mfa-secret-token");
+    expect(write.options).toMatchObject({ httpOnly: true, path: "/api/auth", sameSite: "strict", maxAge: 300 });
+    expect(jar.store.has(ACCESS_COOKIE)).toBe(false);
+  });
+
+  it("passes safe API messages through and never echoes the password", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ detail: "Invalid email or password." }, 401));
+    const result = await login(fakeJar(), { email: "a@example.com", password: "hunter2-secret" });  // pragma: allowlist secret
+    expect(result.status).toBe(401);
+    expect(result.body.detail).toBe("Invalid email or password.");
+    expect(JSON.stringify(result)).not.toContain("hunter2-secret");
+  });
+
+  it("maps rate limiting and server errors to generic messages", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "x" }, 429, { "retry-after": "30" }));
+    const limited = await login(fakeJar(), { email: "a@example.com", password: TEST_PW });
+    expect(limited.status).toBe(429);
+    expect(limited.headers?.["retry-after"]).toBe("30");
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "SQL error at line 4" }, 500));
+    const broken = await login(fakeJar(), { email: "a@example.com", password: TEST_PW });
+    expect(broken.status).toBe(502);
+    expect(JSON.stringify(broken.body)).not.toContain("SQL");
+  });
+
+  it("validates input before calling the API", async () => {
+    expect((await login(fakeJar(), { email: "", password: "x" })).status).toBe(422);
+    expect((await login(fakeJar(), { email: "a@example.com", password: "x".repeat(200) })).status).toBe(422);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("reports an unreachable API as 502", async () => {
+    fetchMock.mockRejectedValue(new Error("ECONNREFUSED"));
+    expect((await login(fakeJar(), { email: "a@example.com", password: TEST_PW })).status).toBe(502);
+  });
+});
+
+describe("verifyMfa", () => {
+  it("exchanges the cookie's MFA token plus the code for the session", async () => {
+    const jar = fakeJar({ [MFA_COOKIE]: "mfa-token-123456" });
+    fetchMock.mockResolvedValue(jsonResponse(tokenBody(7)));
+
+    const result = await verifyMfa(jar, { code: "123456" });
+
+    expect(result.status).toBe(200);
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({ mfa_token: "mfa-token-123456", code: "123456" });
+    expect(jar.store.has(MFA_COOKIE)).toBe(false);
+    expect(jar.store.get(ACCESS_COOKIE)).toBe("access-7");
+  });
+
+  it("asks to sign in again when the MFA cookie is gone", async () => {
+    const result = await verifyMfa(fakeJar(), { code: "123456" });
+    expect(result.status).toBe(401);
+    expect(result.body.code).toBe("signin_expired");
+  });
+
+  it("requires exactly one of code / recovery code", async () => {
+    const jar = fakeJar({ [MFA_COOKIE]: "t".repeat(20) });
+    expect((await verifyMfa(jar, {})).status).toBe(422);
+    expect((await verifyMfa(jar, { code: "123456", recovery_code: "r".repeat(20) })).status).toBe(422);
+  });
+
+  it("keeps the step open after a wrong code", async () => {
+    const jar = fakeJar({ [MFA_COOKIE]: "t".repeat(20) });
+    fetchMock.mockResolvedValue(jsonResponse({ detail: "The code is not valid." }, 401));
+    const result = await verifyMfa(jar, { code: "000000" });
+    expect(result.status).toBe(401);
+    expect(jar.store.has(MFA_COOKIE)).toBe(true);
+  });
+});
+
+describe("SSO", () => {
+  it("adds an S256 challenge to the start URL and keeps the verifier in a cookie", async () => {
+    const jar = fakeJar();
+    fetchMock.mockResolvedValue(jsonResponse({ sso: true, start_url: "https://api.example.com/auth/sso/3/start" }));
+
+    const result = await ssoDiscover(jar, { email: "user@corp.example" });
+
+    const url = new URL(result.body.start_url as string);
+    const verifier = jar.store.get(SSO_VERIFIER_COOKIE)!;
+    expect(verifier.length).toBeGreaterThanOrEqual(43);
+    expect(verifier.length).toBeLessThanOrEqual(128);
+    expect(url.searchParams.get("exchange_challenge")).toBe(createHash("sha256").update(verifier).digest("base64url"));
+    expect(JSON.stringify(result.body)).not.toContain(verifier);
+  });
+
+  it("reports no SSO without setting anything", async () => {
+    const jar = fakeJar();
+    fetchMock.mockResolvedValue(jsonResponse({ sso: false, start_url: null }));
+    expect((await ssoDiscover(jar, { email: "user@corp.example" })).body).toEqual({ sso: false });
+    expect(jar.store.size).toBe(0);
+  });
+
+  it("refuses a non-http start URL", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ sso: true, start_url: "javascript:alert(1)" }));
+    expect((await ssoDiscover(fakeJar(), { email: "user@corp.example" })).status).toBe(502);
+  });
+
+  it("trades the one-time code (with the verifier) for the session and uses the verifier once", async () => {
+    const jar = fakeJar({ [SSO_VERIFIER_COOKIE]: "v".repeat(64) });
+    fetchMock.mockResolvedValue(jsonResponse(tokenBody(9)));
+
+    const result = await ssoExchange(jar, { code: "c".repeat(30) });
+
+    expect(result.status).toBe(200);
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({ code: "c".repeat(30), code_verifier: "v".repeat(64) });
+    expect(jar.store.has(SSO_VERIFIER_COOKIE)).toBe(false);
+    expect(jar.store.get(ACCESS_COOKIE)).toBe("access-9");
+  });
+
+  it("rejects a malformed code without calling the API", async () => {
+    expect((await ssoExchange(fakeJar(), { code: "short" })).status).toBe(422);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("currentUser / logout", () => {
+  it("returns the user, refreshing transparently", async () => {
+    const jar = fakeJar({ [REFRESH_COOKIE]: "refresh-0" });
+    fetchMock.mockImplementation(async (url: string) => (url.endsWith("/auth/refresh") ? jsonResponse(tokenBody(2)) : jsonResponse({ id: 1, email: "a@example.com", role: "OWNER" })));
+    const result = await currentUser(jar);
+    expect(result.status).toBe(200);
+    expect(result.body.user).toMatchObject({ email: "a@example.com" });
+    expect(jar.store.get(ACCESS_COOKIE)).toBe("access-2");
+  });
+
+  it("answers 401 with a session_expired code when the session is gone", async () => {
+    const result = await currentUser(fakeJar());
+    expect(result.status).toBe(401);
+    expect(result.body.code).toBe("session_expired");
+  });
+
+  it("revokes the refresh token at the API and always clears the cookies", async () => {
+    const jar = fakeJar({ [ACCESS_COOKIE]: "access-1", [REFRESH_COOKIE]: "refresh-1", [MFA_COOKIE]: "m" });
+    fetchMock.mockResolvedValue(jsonResponse({}, 204));
+    await logout(jar);
+    const call = fetchMock.mock.calls.find(([u]) => String(u).endsWith("/auth/logout"))!;
+    expect(JSON.parse(call[1].body)).toEqual({ refresh_token: "refresh-1" });
+    expect(jar.store.size).toBe(0);
+  });
+
+  it("clears the cookies even when the API is down", async () => {
+    const jar = fakeJar({ [ACCESS_COOKIE]: "access-1", [REFRESH_COOKIE]: "refresh-1" });
+    fetchMock.mockRejectedValue(new Error("down"));
+    const result = await logout(jar);
+    expect(result.status).toBe(200);
+    expect(jar.store.size).toBe(0);
+  });
+});

@@ -1,0 +1,54 @@
+{
+  "event_id": "evt_01hv8x2acma2gz8m4t9m8eakdh",
+  "event_type": "subscription.created",
+  "occurred_at": "2026-10-17T10:05:00.000000Z",
+  "notification_id": "ntf_01hv8x2af6r2tetbxgmbk0c4wb",
+  "data": {
+    "id": "sub_01h04vsc0qhwtsbsxh3422wjs4",
+    "status": "active",
+    "customer_id": "ctm_01gysfvfy7vqhpzkq8rjmrq7an",
+    "address_id": "add_01hv8gq3318ktkfengj2r75gfx",
+    "business_id": null,
+    "currency_code": "USD",
+    "created_at": "2026-10-17T10:04:58.000000Z",
+    "updated_at": "2026-10-17T10:04:58.000000Z",
+    "started_at": "2026-10-17T10:04:58.000000Z",
+    "first_billed_at": "2026-10-17T10:04:58.000000Z",
+    "next_billed_at": "2026-11-17T10:04:58.000000Z",
+    "paused_at": null,
+    "canceled_at": null,
+    "collection_mode": "automatic",
+    "billing_details": null,
+    "current_billing_period": {
+      "starts_at": "2026-10-17T10:04:58.000000Z",
+      "ends_at": "2026-11-17T10:04:58.000000Z"
+    },
+    "billing_cycle": {"interval": "month", "frequency": 1},
+    "scheduled_change": null,
+    "items": [
+      {
+        "status": "active",
+        "quantity": 1,
+        "recurring": true,
+        "created_at": "2026-10-17T10:04:58.000000Z",
+        "updated_at": "2026-10-17T10:04:58.000000Z",
+        "previously_billed_at": "2026-10-17T10:04:58.000000Z",
+        "next_billed_at": "2026-11-17T10:04:58.000000Z",
+        "price": {
+          "id": "pri_starter_recorded",
+          "product_id": "pro_recorded",
+          "description": "Starter monthly",
+          "billing_cycle": {"interval": "month", "frequency": 1},
+          "unit_price": {"amount": "4900", "currency_code": "USD"},
+          "status": "active"
+        }
+      }
+    ],
+    "custom_data": {
+      "company_id": "1",
+      "checkout_ref": "recorded-ref"
+    },
+    "discount": null,
+    "transaction_id": "txn_01hv8wptq8987qeep44cyrewp9"
+  }
+}

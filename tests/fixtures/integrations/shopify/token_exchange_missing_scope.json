@@ -1,0 +1,7 @@
+{
+  "access_token": "shpat_FAKE-ACCESS-0002",
+  "scope": "read_products,read_locations",
+  "expires_in": 3600,
+  "refresh_token": "shprt_FAKE-REFRESH-0002",
+  "refresh_token_expires_in": 7776000
+}

@@ -1,0 +1,20 @@
+{
+  "data": {
+    "order": {
+      "id": "gid://shopify/Order/1002",
+      "createdAt": "@D2@T10:00:00Z",
+      "processedAt": "@D2@T10:00:05Z"
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 10,
+      "actualQueryCost": 5,
+      "throttleStatus": {
+        "maximumAvailable": 1000.0,
+        "currentlyAvailable": 900,
+        "restoreRate": 100
+      }
+    }
+  }
+}

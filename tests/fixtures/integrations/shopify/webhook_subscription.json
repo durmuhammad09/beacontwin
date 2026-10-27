@@ -1,0 +1,21 @@
+{
+  "data": {
+    "webhookSubscriptionCreate": {
+      "webhookSubscription": {
+        "id": "gid://shopify/WebhookSubscription/1"
+      },
+      "userErrors": []
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 10,
+      "actualQueryCost": 5,
+      "throttleStatus": {
+        "maximumAvailable": 1000.0,
+        "currentlyAvailable": 900,
+        "restoreRate": 100
+      }
+    }
+  }
+}

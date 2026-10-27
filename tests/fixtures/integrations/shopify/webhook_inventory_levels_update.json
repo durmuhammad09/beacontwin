@@ -1,0 +1,7 @@
+{
+  "inventory_item_id": 101,
+  "location_id": 1,
+  "available": 42,
+  "updated_at": "2026-10-18T10:00:00Z",
+  "admin_graphql_api_id": "gid://shopify/InventoryItem/101"
+}

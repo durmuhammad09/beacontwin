@@ -1,0 +1,10 @@
+-r requirements.txt
+
+# Tests
+pytest>=8
+httpx>=0.27
+
+# Lint, secret scanning and git hooks
+ruff==0.17.1        # keep in step with .pre-commit-config.yaml
+pre-commit>=3.7
+detect-secrets>=1.5

@@ -1,0 +1,34 @@
+{
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://1234567-sb1.suitetalk.api.netsuite.com/services/rest/query/v1/suiteql?limit=2&offset=0"
+    },
+    {
+      "rel": "next",
+      "href": "https://1234567-sb1.suitetalk.api.netsuite.com/services/rest/query/v1/suiteql?limit=2&offset=2"
+    }
+  ],
+  "count": 2,
+  "hasMore": true,
+  "items": [
+    {
+      "links": [],
+      "id": "101",
+      "itemid": "STL-001",
+      "displayname": "Steel Sheet",
+      "itemtype": "InvtPart",
+      "cost": "12.25"
+    },
+    {
+      "links": [],
+      "id": "102",
+      "itemid": "PLA-002",
+      "displayname": "Plastic Pellets",
+      "itemtype": "InvtPart",
+      "cost": "0"
+    }
+  ],
+  "offset": 0,
+  "totalResults": 4
+}

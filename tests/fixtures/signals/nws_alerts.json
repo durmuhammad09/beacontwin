@@ -1,0 +1,70 @@
+{
+  "@context": ["https://geojson.org/geojson-ld/geojson-context.jsonld"],
+  "type": "FeatureCollection",
+  "title": "current watches, warnings, and advisories for the United States",
+  "features": [
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fixture.001",
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-95.6, 29.6], [-95.2, 29.6], [-95.2, 29.9], [-95.6, 29.9], [-95.6, 29.6]]]
+      },
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fixture.001",
+        "id": "urn:oid:2.49.0.1.840.0.fixture.001",
+        "event": "Flash Flood Warning",
+        "severity": "Extreme",
+        "certainty": "Likely",
+        "urgency": "Immediate",
+        "headline": "Flash Flood Warning issued for Harris County\u0000 until later",
+        "onset": "@START_ISO@",
+        "effective": "@START_ISO@",
+        "ends": "@END_ISO@",
+        "expires": "@END_ISO@"
+      }
+    },
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fixture.002",
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [[[-97.5, 38.0], [-97.0, 38.0], [-97.0, 38.4], [-97.5, 38.4], [-97.5, 38.0]]],
+          [[[-96.5, 38.0], [-96.0, 38.0], [-96.0, 38.4], [-96.5, 38.4], [-96.5, 38.0]]]
+        ]
+      },
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fixture.002",
+        "id": "urn:oid:2.49.0.1.840.0.fixture.002",
+        "event": "Tornado Warning",
+        "severity": "Severe",
+        "headline": "Tornado Warning for south central Kansas",
+        "onset": null,
+        "effective": "@START_ISO@",
+        "ends": null,
+        "expires": "@END_ISO@"
+      }
+    },
+    {
+      "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fixture.003",
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.fixture.003",
+        "id": "urn:oid:2.49.0.1.840.0.fixture.003",
+        "event": "Winter Storm Warning",
+        "severity": "Severe",
+        "headline": "Zone based alert without a polygon",
+        "effective": "@START_ISO@",
+        "expires": "@END_ISO@"
+      }
+    },
+    {
+      "id": "x",
+      "type": "Feature",
+      "geometry": {"type": "Polygon", "coordinates": [[[-100, 40], [-99, 40], [-99, 41], [-100, 40]]]},
+      "properties": {"id": "urn:oid:fixture.004", "event": "Unknown thing", "severity": "Unknown", "headline": "Unknown severity"}
+    }
+  ]
+}

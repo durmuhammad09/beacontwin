@@ -1,0 +1,53 @@
+{
+  "@odata.context": "https://api.businesscentral.dynamics.com/v2.0/production/api/v2.0/$metadata#companies(22222222-2222-2222-2222-222222222222)/vendors",
+  "value": [
+    {
+      "id": "b0000000-0000-0000-0000-000000000001",
+      "number": "10000",
+      "displayName": "Fabrikam Metals",
+      "addressLine1": "",
+      "addressLine2": "",
+      "city": "Hamilton",
+      "state": "",
+      "country": "CA",
+      "postalCode": "",
+      "phoneNumber": "",
+      "email": "",
+      "website": "",
+      "taxRegistrationNumber": "",
+      "currencyId": "00000000-0000-0000-0000-000000000000",
+      "currencyCode": "",
+      "irs1099Code": "",
+      "paymentTermsId": "00000000-0000-0000-0000-000000000000",
+      "paymentMethodId": "00000000-0000-0000-0000-000000000000",
+      "taxLiable": false,
+      "blocked": " ",
+      "balance": 0,
+      "lastModifiedDateTime": "2026-03-03T09:00:00.100Z"
+    },
+    {
+      "id": "b0000000-0000-0000-0000-000000000002",
+      "number": "20000",
+      "displayName": "Contoso Plastics",
+      "addressLine1": "",
+      "addressLine2": "",
+      "city": "Laval",
+      "state": "",
+      "country": "CA",
+      "postalCode": "",
+      "phoneNumber": "",
+      "email": "",
+      "website": "",
+      "taxRegistrationNumber": "",
+      "currencyId": "00000000-0000-0000-0000-000000000000",
+      "currencyCode": "",
+      "irs1099Code": "",
+      "paymentTermsId": "00000000-0000-0000-0000-000000000000",
+      "paymentMethodId": "00000000-0000-0000-0000-000000000000",
+      "taxLiable": false,
+      "blocked": " ",
+      "balance": 0,
+      "lastModifiedDateTime": "2026-03-04T09:30:00.250Z"
+    }
+  ]
+}

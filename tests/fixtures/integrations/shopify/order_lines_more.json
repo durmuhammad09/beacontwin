@@ -1,0 +1,38 @@
+{
+  "data": {
+    "node": {
+      "lineItems": {
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        },
+        "nodes": [
+          {
+            "id": "gid://shopify/LineItem/2",
+            "sku": "TSHIRT-M",
+            "quantity": 2,
+            "currentQuantity": 2,
+            "refundableQuantity": 2,
+            "variant": {
+              "id": "gid://shopify/ProductVariant/0",
+              "inventoryItem": {
+                "id": "gid://shopify/InventoryItem/102"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 10,
+      "actualQueryCost": 5,
+      "throttleStatus": {
+        "maximumAvailable": 1000.0,
+        "currentlyAvailable": 900,
+        "restoreRate": 100
+      }
+    }
+  }
+}

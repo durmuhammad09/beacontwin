@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Industry news (fixture)</title>
+    <item>
+      <title>Acme Components warehouse fire halts shipments</title>
+      <link>https://news.example.com/acme-fire</link>
+      <guid>news-1</guid>
+      <pubDate>@PUB_RFC@</pubDate>
+      <description>A blaze at the plant of Acme Components stopped deliveries.</description>
+    </item>
+    <item>
+      <title>Councils of Acmeville meet to discuss parking</title>
+      <link>https://news.example.com/acmeville</link>
+      <guid>news-2</guid>
+      <pubDate>@PUB_RFC@</pubDate>
+      <description>Nothing about suppliers.</description>
+    </item>
+    <item>
+      <title>Max Mustermann wins the regional chess cup</title>
+      <link>https://news.example.com/max</link>
+      <guid>news-3</guid>
+      <pubDate>@PUB_RFC@</pubDate>
+    </item>
+    <item>
+      <title>quarterly results: acme components posts steady earnings</title>
+      <link>https://news.example.com/acme-earnings</link>
+      <guid>news-4</guid>
+      <pubDate>@PUB_RFC@</pubDate>
+    </item>
+    <item>
+      <title>Unacme Components is a different company</title>
+      <link>javascript:alert(1)</link>
+      <guid>news-5</guid>
+      <pubDate>@PUB_RFC@</pubDate>
+    </item>
+    <item>
+      <title>Acme Components old story from last year</title>
+      <link>https://news.example.com/old</link>
+      <guid>news-6</guid>
+      <pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

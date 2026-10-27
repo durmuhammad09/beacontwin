@@ -1,0 +1,42 @@
+{
+  "@odata.context": "https://api.businesscentral.dynamics.com/v2.0/production/api/v2.0/$metadata#companies(22222222-2222-2222-2222-222222222222)/items",
+  "value": [
+    {
+      "id": "c0000000-0000-0000-0000-000000000001",
+      "number": "STL-001",
+      "displayName": "Steel Sheet",
+      "displayName2": "",
+      "type": "Inventory",
+      "itemCategoryId": "00000000-0000-0000-0000-000000000000",
+      "itemCategoryCode": "",
+      "blocked": false,
+      "gtin": "",
+      "inventory": 120,
+      "unitPrice": 25.5,
+      "priceIncludesTax": false,
+      "unitCost": 12.25,
+      "taxGroupCode": "",
+      "baseUnitOfMeasureCode": "PCS",
+      "lastModifiedDateTime": "2026-03-05T11:00:00.000Z"
+    },
+    {
+      "id": "c0000000-0000-0000-0000-000000000002",
+      "number": "PLA-002",
+      "displayName": "Plastic Pellets",
+      "displayName2": "",
+      "type": "Inventory",
+      "itemCategoryId": "00000000-0000-0000-0000-000000000000",
+      "itemCategoryCode": "",
+      "blocked": false,
+      "gtin": "",
+      "inventory": 80.5,
+      "unitPrice": 3.1,
+      "priceIncludesTax": false,
+      "unitCost": 0,
+      "taxGroupCode": "",
+      "baseUnitOfMeasureCode": "PCS",
+      "lastModifiedDateTime": "2026-03-06T12:45:10.500Z"
+    }
+  ],
+  "@odata.nextLink": "https://api.businesscentral.dynamics.com/v2.0/production/api/v2.0/companies(22222222-2222-2222-2222-222222222222)/items?$skiptoken=2"
+}

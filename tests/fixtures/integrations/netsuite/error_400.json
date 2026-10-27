@@ -1,0 +1,11 @@
+{
+  "type": "https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.1",
+  "title": "Bad Request",
+  "status": 400,
+  "o:errorDetails": [
+    {
+      "detail": "Invalid search query: customer 'Contoso' column xyz",
+      "o:errorCode": "INVALID_PARAMETER"
+    }
+  ]
+}

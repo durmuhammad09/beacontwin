@@ -1,0 +1,81 @@
+{
+  "data": {
+    "orders": {
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "ORDCURSOR1"
+      },
+      "nodes": [
+        {
+          "id": "gid://shopify/Order/1001",
+          "createdAt": "@D2@T10:00:00Z",
+          "processedAt": "@D2@T10:00:05Z",
+          "updatedAt": "@D2@T11:00:00Z",
+          "cancelledAt": null,
+          "test": false,
+          "lineItems": {
+            "pageInfo": {
+              "hasNextPage": true,
+              "endCursor": "LINECURSOR1"
+            },
+            "nodes": [
+              {
+                "id": "gid://shopify/LineItem/1",
+                "sku": "TSHIRT-S",
+                "quantity": 3,
+                "currentQuantity": 3,
+                "refundableQuantity": 3,
+                "variant": {
+                  "id": "gid://shopify/ProductVariant/0",
+                  "inventoryItem": {
+                    "id": "gid://shopify/InventoryItem/101"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "gid://shopify/Order/1002",
+          "createdAt": "@D2@T10:00:00Z",
+          "processedAt": "@D2@T10:00:05Z",
+          "updatedAt": "@D2@T11:00:00Z",
+          "cancelledAt": null,
+          "test": false,
+          "lineItems": {
+            "pageInfo": {
+              "hasNextPage": false,
+              "endCursor": null
+            },
+            "nodes": [
+              {
+                "id": "gid://shopify/LineItem/3",
+                "sku": "TSHIRT-S",
+                "quantity": 2,
+                "currentQuantity": 2,
+                "refundableQuantity": 1,
+                "variant": {
+                  "id": "gid://shopify/ProductVariant/0",
+                  "inventoryItem": {
+                    "id": "gid://shopify/InventoryItem/101"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 10,
+      "actualQueryCost": 5,
+      "throttleStatus": {
+        "maximumAvailable": 1000.0,
+        "currentlyAvailable": 900,
+        "restoreRate": 100
+      }
+    }
+  }
+}

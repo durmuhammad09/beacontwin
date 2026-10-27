@@ -1,0 +1,8 @@
+{
+  "@odata.context": "https://api.businesscentral.dynamics.com/v2.0/production/api/v2.0/$metadata#companies(22222222-2222-2222-2222-222222222222)/salesInvoices",
+  "value": [
+    {
+      "postingDate": "@D3@"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+# Git hooks. Install once per clone:
+#   py -m pip install -r requirements-dev.txt
+#   pre-commit install
+# Run on everything:
+#   pre-commit run --all-files
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  # Blocks .env files, backups and logs even if .gitignore is bypassed (git add -f).
+  - repo: local
+    hooks:
+      - id: forbid-sensitive-files
+        name: forbid .env, backups, logs and encrypted dumps
+        entry: "Refusing to commit a secret, backup or log file:"
+        language: fail
+        files: '(^|/)(\.env(\..*)?|.*\.(log|enc|scdtbk|partial|jsonl|pem|key|sqlite3|db))$|^(backups|logs|archive)/'
+        exclude: '(^|/)\.env\.example$'
+
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: ["--baseline", ".secrets.baseline"]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.1  # keep in step with ruff in requirements-dev.txt
+    hooks:
+      - id: ruff

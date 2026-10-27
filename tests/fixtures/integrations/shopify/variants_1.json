@@ -1,0 +1,59 @@
+{
+  "data": {
+    "productVariants": {
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "VARCURSOR1"
+      },
+      "nodes": [
+        {
+          "id": "gid://shopify/ProductVariant/11",
+          "sku": "TSHIRT-S",
+          "title": "Small",
+          "price": "19.99",
+          "updatedAt": "2026-10-01T10:00:00Z",
+          "inventoryItem": {
+            "id": "gid://shopify/InventoryItem/101",
+            "tracked": true,
+            "unitCost": {
+              "amount": "6.50",
+              "currencyCode": "USD"
+            }
+          },
+          "product": {
+            "title": "T-Shirt"
+          }
+        },
+        {
+          "id": "gid://shopify/ProductVariant/12",
+          "sku": "TSHIRT-M",
+          "title": "Medium",
+          "price": "19.99",
+          "updatedAt": "2026-10-01T10:00:00Z",
+          "inventoryItem": {
+            "id": "gid://shopify/InventoryItem/102",
+            "tracked": true,
+            "unitCost": {
+              "amount": "0.00",
+              "currencyCode": "USD"
+            }
+          },
+          "product": {
+            "title": "T-Shirt"
+          }
+        }
+      ]
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 10,
+      "actualQueryCost": 5,
+      "throttleStatus": {
+        "maximumAvailable": 1000.0,
+        "currentlyAvailable": 900,
+        "restoreRate": 100
+      }
+    }
+  }
+}

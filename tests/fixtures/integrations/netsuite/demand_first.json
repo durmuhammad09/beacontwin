@@ -1,0 +1,18 @@
+{
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://1234567-sb1.suitetalk.api.netsuite.com/services/rest/query/v1/suiteql?limit=2&offset=0"
+    }
+  ],
+  "count": 1,
+  "hasMore": false,
+  "items": [
+    {
+      "links": [],
+      "firstday": "@D3@"
+    }
+  ],
+  "offset": 0,
+  "totalResults": 1
+}

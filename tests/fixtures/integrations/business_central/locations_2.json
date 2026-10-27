@@ -1,0 +1,27 @@
+{
+  "@odata.context": "https://api.businesscentral.dynamics.com/v2.0/production/api/v2.0/$metadata#companies(22222222-2222-2222-2222-222222222222)/locations",
+  "value": [
+    {
+      "id": "a0000000-0000-0000-0000-000000000002",
+      "code": "EAST",
+      "displayName": "East Hub",
+      "contact": "",
+      "addressLine1": "1 Dock Rd",
+      "addressLine2": "",
+      "city": "Halifax",
+      "state": "",
+      "country": "CA",
+      "postalCode": "",
+      "phoneNumber": "",
+      "email": "",
+      "website": "",
+      "lastModifiedDateTime": "2026-03-01T10:15:22.337Z"
+    },
+    {
+      "id": "a0000000-0000-0000-0000-000000000003",
+      "code": "",
+      "displayName": "No code",
+      "lastModifiedDateTime": "2026-03-02T08:00:00Z"
+    }
+  ]
+}

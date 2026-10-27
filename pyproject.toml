@@ -1,0 +1,26 @@
+[project]
+name = "supply-chain-digital-twin"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["dist", "backups", "logs", "web"]  # web/ is the Node.js frontend (3.11)
+
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes, B bugbear, S bandit (security)
+select = ["E", "W", "F", "B", "S"]
+ignore = [
+    "E501",  # line length is style, not correctness; long string literals are clearer unwrapped
+    "B008",  # FastAPI's Depends()/Query() in argument defaults is the intended pattern
+    "B904",  # raise ... from inside except: HTTPException chaining is not useful to clients
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "S101",  # assert is how pytest works
+    "S105",  # hard-coded test passwords / secrets
+    "S106",
+    "S108",  # temp paths in fixtures
+]
+"migrations/**" = ["S608"]  # DDL built from constants, not user input

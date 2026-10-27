@@ -1,0 +1,52 @@
+{
+  "data": {
+    "orders": {
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": null
+      },
+      "nodes": [
+        {
+          "id": "gid://shopify/Order/1003",
+          "createdAt": "@D2@T10:00:00Z",
+          "processedAt": "@D2@T10:00:05Z",
+          "updatedAt": "@D2@T11:00:00Z",
+          "cancelledAt": "@D2@T12:00:00Z",
+          "test": false,
+          "lineItems": {
+            "pageInfo": {
+              "hasNextPage": false,
+              "endCursor": null
+            },
+            "nodes": [
+              {
+                "id": "gid://shopify/LineItem/4",
+                "sku": "TSHIRT-S",
+                "quantity": 5,
+                "currentQuantity": 5,
+                "refundableQuantity": 0,
+                "variant": {
+                  "id": "gid://shopify/ProductVariant/0",
+                  "inventoryItem": {
+                    "id": "gid://shopify/InventoryItem/101"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 10,
+      "actualQueryCost": 5,
+      "throttleStatus": {
+        "maximumAvailable": 1000.0,
+        "currentlyAvailable": 900,
+        "restoreRate": 100
+      }
+    }
+  }
+}

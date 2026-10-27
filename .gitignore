@@ -1,0 +1,49 @@
+# Secrets - never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Backups (even encrypted ones stay out of the repo)
+backups/
+*.enc
+*.scdtbk
+*.partial
+*.jsonl
+
+# Runtime output
+logs/
+*.log
+*.db
+*.sqlite3
+
+# Build output
+dist/
+build/
+*.egg-info/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Old prototypes are kept outside the repo
+archive/
+
+# Downloaded public datasets and generated demo files (rebuild with scripts/demo_data/)
+demo_data/
+
+# Editors
+.idea/
+
+# Web frontend (3.11): dependencies and build output are never committed
+web/node_modules/
+web/.next/
+web/coverage/
+web/next-env.d.ts
+web/*.tsbuildinfo
+web/.schema.check.d.ts

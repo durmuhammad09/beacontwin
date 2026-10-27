@@ -1,0 +1,28 @@
+{
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://1234567-sb1.suitetalk.api.netsuite.com/services/rest/query/v1/suiteql?limit=2&offset=2"
+    }
+  ],
+  "count": 2,
+  "hasMore": false,
+  "items": [
+    {
+      "links": [],
+      "trandate": "@D2@",
+      "item": "101",
+      "location": null,
+      "quantity": "4"
+    },
+    {
+      "links": [],
+      "trandate": "not-a-date",
+      "item": "101",
+      "location": "1",
+      "quantity": "1"
+    }
+  ],
+  "offset": 2,
+  "totalResults": 4
+}
