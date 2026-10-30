@@ -9,9 +9,15 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 3
+    # Only bump == pins (and floors a release no longer satisfies); the locks carry the actual versions.
+    versioning-strategy: increase-if-necessary
     groups:
       python:
         patterns: ["*"]
+    ignore:
+      # 2.1 makes postgresql:// load psycopg 3; we ship psycopg2 (see requirements.txt).
+      - dependency-name: sqlalchemy
+        versions: [">=2.1"]
 
   - package-ecosystem: npm
     directory: /web
@@ -57,4 +63,4 @@ updates:
     ignore:
       # AWS provider 6 has breaking changes: upgrade by hand, with `terraform plan`, before the first deploy.
       - dependency-name: hashicorp/aws
-        update-types: ["version-update:semver-major"]
+        versions: [">=6"]
