@@ -6,7 +6,7 @@ starlette>=1.3.1    # security floor: FastAPI's ASGI framework (several advisori
 uvicorn[standard]>=0.30
 pydantic[email]>=2.7
 python-dotenv>=1.0
-tzdata>=2024.1      # IANA timezone database for location timezones (needed on Windows / slim images)
+tzdata>=2026.5      # IANA timezone database for location timezones (needed on Windows / slim images)
 slowapi>=0.1.9
 redis>=5.0          # shared rate-limit storage when RATE_LIMIT_STORAGE_URI=redis://...
 
