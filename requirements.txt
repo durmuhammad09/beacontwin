@@ -12,7 +12,7 @@ redis>=5.0          # shared rate-limit storage when RATE_LIMIT_STORAGE_URI=redi
 
 # Database
 # 2.1 makes postgresql:// use psycopg 3 by default; we ship psycopg2, so stay on 2.0.x until the driver moves.
-SQLAlchemy>=2.0,<2.1
+SQLAlchemy>=2.1.6,<2.2
 psycopg2-binary>=2.9
 alembic>=1.13
 
