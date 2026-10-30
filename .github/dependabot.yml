@@ -21,6 +21,15 @@ updates:
     groups:
       web:
         patterns: ["*"]
+    ignore:
+      # Majors are a manual change: @types/node follows the Node runtime (24), TypeScript is held by
+      # openapi-typescript's peer range (^5), ESLint by eslint-config-next.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -45,3 +54,7 @@ updates:
     groups:
       terraform:
         patterns: ["*"]
+    ignore:
+      # AWS provider 6 has breaking changes: upgrade by hand, with `terraform plan`, before the first deploy.
+      - dependency-name: hashicorp/aws
+        update-types: ["version-update:semver-major"]

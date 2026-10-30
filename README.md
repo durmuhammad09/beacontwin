@@ -2130,7 +2130,7 @@ as code (AWS): [infra/terraform](infra/terraform/README.md). No migration, no ne
 | Errors | Optional Sentry (`SENTRY_DSN`): no default PII, no bodies, headers, cookies, users or local variables; secrets and e-mails masked. |
 | Health | `GET /health/live` (process only), `GET /health/ready` (database, Redis if configured, worker heartbeat; 503 with component states, never hosts or messages). `GET /health` is unchanged. |
 | Backups | Daily encrypted backup (AWS: scheduled task to S3; docker-compose: `backup` service), `scripts/restore_db.py` (verify / restore into an empty database with row-count check), CI `restore-test`. |
-| CI | `pip-audit`, Trivy container scan, restore test, Dependabot (pip, GitHub Actions, Docker, Terraform). |
+| CI | `pip-audit`, Trivy container scan, restore test, Dependabot (pip, npm, GitHub Actions, Docker, Terraform; monthly, grouped; majors of TypeScript, ESLint, @types/node and the AWS provider are upgraded by hand). |
 
 ### Environment variables
 
