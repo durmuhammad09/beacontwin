@@ -34,6 +34,6 @@ repos:
         args: ["--baseline", ".secrets.baseline"]
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.1  # keep in step with ruff in requirements-dev.txt
+    rev: v0.17.3  # keep in step with ruff in requirements-dev.txt
     hooks:
       - id: ruff
