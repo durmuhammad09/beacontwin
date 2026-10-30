@@ -56,4 +56,4 @@ opentelemetry-instrumentation-fastapi==0.66b1
 opentelemetry-instrumentation-sqlalchemy==0.66b1
 opentelemetry-instrumentation-requests==0.66b1
 # Offsite backup copy (scripts/backup_db.py with BACKUP_S3_BUCKET); imported only there.
-boto3>=1.35
+boto3>=1.43.119
