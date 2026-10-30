@@ -1,27 +1,47 @@
-﻿# 3.3: weekly update PRs. Security updates are opened as soon as an advisory is published (GitHub setting
-# "Dependabot security updates"); these entries add the routine version updates.
+# 3.3: routine version updates. Security updates are opened as soon as an advisory is published (GitHub setting
+# "Dependabot security updates"), independent of this schedule.
+# 3.12: monthly and grouped (one PR per ecosystem), so CI minutes go to a few PRs a month. Python PRs only touch
+# requirements*.txt: regenerate requirements.lock / requirements-dev.lock (see README) before merging.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 10
+      interval: monthly
+    open-pull-requests-limit: 3
     groups:
-      opentelemetry:
-        patterns: ["opentelemetry-*"]
+      python:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      web:
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ["*"]
 
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 2
 
   - package-ecosystem: terraform
     directory: /infra/terraform/aws
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      terraform:
+        patterns: ["*"]
