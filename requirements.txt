@@ -48,7 +48,7 @@ openpyxl>=3.1
 # Observability (3.3). prometheus-client is used directly; OpenTelemetry and Sentry are imported lazily, only
 # when OTEL_ENABLED / SENTRY_DSN are set (the app starts without them). Pinned: they sit in the request path.
 prometheus-client==0.26.0
-sentry-sdk==2.72.0
+sentry-sdk==2.73.0
 opentelemetry-api==1.45.1
 opentelemetry-sdk==1.45.1
 opentelemetry-exporter-otlp-proto-http==1.45.1
