@@ -79,9 +79,11 @@ def main() -> int:
     document = build()
 
     if args.check:
-        current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""
+        current = json.loads(OUTPUT.read_text(encoding="utf-8")) if OUTPUT.exists() else {}
 
-        if current.replace("\r\n", "\n") != document:
+        # 3.12: compare what the web client depends on, not the text: Python 3.12 and 3.14 serialise the same
+        # decimal fields differently (a "pattern"), which made the check fail on an up-to-date file.
+        if fingerprint(current) != fingerprint(json.loads(document)):
             print("web/openapi.json is out of date. Run: py scripts/export_openapi.py && (cd web && npm run gen:api)")
             return 1
 

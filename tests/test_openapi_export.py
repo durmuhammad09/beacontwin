@@ -41,3 +41,27 @@ def test_fingerprint_reports_added_and_removed_endpoints_and_fields_but_not_form
     new_endpoint = json.loads(json.dumps(base))
     new_endpoint["paths"]["/b"] = {"post": {}}
     assert fingerprint(base) != fingerprint(new_endpoint)
+
+
+def test_check_ignores_serializer_differences_but_not_a_missing_endpoint(tmp_path, monkeypatch):
+    """3.12: --check passes on a file that differs only in formatting (e.g. a decimal "pattern"), fails otherwise."""
+
+    import sys
+
+    from scripts import export_openapi
+
+    document = json.loads(build())
+    output = tmp_path / "openapi.json"
+    monkeypatch.setattr(export_openapi, "OUTPUT", output)
+    monkeypatch.setattr(sys, "argv", ["export_openapi.py", "--check"])
+
+    for schema in document["components"]["schemas"].values():
+        for prop in schema.get("properties", {}).values():
+            prop.pop("pattern", None)
+
+    output.write_text(json.dumps(document, indent=4), encoding="utf-8")
+    assert export_openapi.main() == 0
+
+    del document["paths"]["/auth/login"]
+    output.write_text(json.dumps(document), encoding="utf-8")
+    assert export_openapi.main() == 1

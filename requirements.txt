@@ -23,7 +23,7 @@ cryptography>=42    # encrypted backups (scripts/backup_db.py)
 
 # SSO / MFA / SCIM (3.1). Pinned: security-critical parsers and verifiers, upgrade deliberately.
 Authlib==1.9.1      # OIDC helpers (PKCE)
-joserfc==1.7.5      # JOSE / id_token verification (the Authlib project's JOSE library)
+joserfc==1.7.6      # JOSE / id_token verification (the Authlib project's JOSE library)
 signxml==5.1.0      # SAML XML signature verification (lxml + cryptography, no xmlsec1 binary)
 lxml==6.1.3         # XML parsing for SAML (DTDs and entities disabled)
 pyotp==2.10.0       # TOTP MFA
