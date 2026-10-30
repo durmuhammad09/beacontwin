@@ -1742,3 +1742,48 @@ def test_0025_saved_scenarios_table_checks_tenant_keys_and_downgrade(pg):
     command.upgrade(_config(), "head")
     command.check(_config())
     command.upgrade(_config(), "head")
+
+
+def test_0027_existing_users_stay_verified_and_downgrade(pg):
+    """Every user from before 0027 is verified (nobody locked out); the token hash is unique; downgrade drops the columns."""
+
+    with pg.begin() as c:
+        ids = _seed_legacy(c)
+
+    command.upgrade(_config(), "0026")
+    alpha = ids["Alpha"]["company"]
+
+    with pg.begin() as c:
+        c.execute(text(
+            "INSERT INTO users (company_id, email, password_hash, role, is_active, created_at) "
+            "VALUES (:c, 'old@alpha.example', 'x', 'OWNER', true, '2025-01-02 03:04:05')"
+        ), {"c": alpha})
+
+    command.upgrade(_config(), "0027")
+    columns = {c["name"] for c in inspect(pg).get_columns("users")}
+    assert {"email_verified_at", "email_verification_token_hash", "email_verification_sent_at"} <= columns
+
+    with pg.connect() as c:
+        row = c.execute(text(
+            "SELECT email_verified_at, email_verification_token_hash, email_verification_sent_at FROM users "
+            "WHERE email = 'old@alpha.example'"
+        )).one()
+        assert str(row[0]) == "2025-01-02 03:04:05" and row[1] is None and row[2] is None
+        assert c.execute(text("SELECT count(*) FROM users WHERE email_verified_at IS NULL")).scalar() == 0
+
+    with pg.begin() as c:
+        c.execute(text("UPDATE users SET email_verification_token_hash = 'h' WHERE email = 'old@alpha.example'"))
+
+    with pytest.raises(Exception, match="uq_users_email_verification_token"):
+        with pg.begin() as c:
+            c.execute(text(
+                "INSERT INTO users (company_id, email, password_hash, role, is_active, created_at, email_verification_token_hash) "
+                "VALUES (:c, 'new@alpha.example', 'x', 'OWNER', true, now(), 'h')"
+            ), {"c": alpha})
+
+    command.downgrade(_config(), "0026")
+    columns = {c["name"] for c in inspect(pg).get_columns("users")}
+    assert not {"email_verified_at", "email_verification_token_hash", "email_verification_sent_at"} & columns
+
+    command.upgrade(_config(), "head")
+    command.check(_config())

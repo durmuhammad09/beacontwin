@@ -338,15 +338,21 @@ def mfa_verify(code: Optional[str] = None, recovery_code: Optional[str] = None) 
     store_session(tokens)
 
 
-def register(company_name: str, email: str, password: str) -> None:
-    store_session(
-        request(
-            "POST",
-            "/auth/register",
-            json={"company_name": company_name, "email": email, "password": password},
-            authenticated=False,
-        )
+def register(company_name: str, email: str, password: str) -> bool:
+    """True when signed in; False (3.12) when the email address must be confirmed first (a link was emailed)."""
+
+    body = request(
+        "POST",
+        "/auth/register",
+        json={"company_name": company_name, "email": email, "password": password},
+        authenticated=False,
     )
+
+    if isinstance(body, dict) and body.get("verification_required"):
+        return False
+
+    store_session(body)
+    return True
 
 
 def logout() -> None:

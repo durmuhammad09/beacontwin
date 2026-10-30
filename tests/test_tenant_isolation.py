@@ -1460,3 +1460,44 @@ def test_saved_scenarios_are_isolated(client, company_a, company_b, two_companie
     for query in ("summarise scenario Beta plan", "run scenario Beta private", "compare scenarios Alpha plan and Beta plan"):
         result = client.post("/multi-agent", headers=company_a, json={"query": query}).json()["result"]
         assert "Beta" not in result["response"].replace("Beta Imports", ""), query
+
+
+def test_email_verification_is_isolated(client, monkeypatch):
+    """3.12: one owner's confirmation link or resend never confirms, signs in or changes another company's owner."""
+
+    import re
+
+    from core import notify
+    from database.models import User
+    from database.session import SessionLocal
+    from tests.conftest import PASSWORD
+
+    monkeypatch.setenv("REQUIRE_EMAIL_VERIFICATION", "true")
+    monkeypatch.setenv("SMTP_HOST", "smtp.test")
+    monkeypatch.setenv("SMTP_FROM", "noreply@beacontwin.test")
+    sent = []
+    monkeypatch.setattr(notify, "send_email", lambda recipients, message, attachments=(): sent.append(message.text()))
+
+    for company, email in (("Alpha Traders", "owner@alpha.example.com"), ("Beta Imports", "owner@beta.example.com")):
+        body = {"company_name": company, "email": email, "password": PASSWORD, "company_id": 1}
+        assert client.post("/auth/register", json=body).status_code == 202
+
+    alpha_token = re.search(r"verify-email\?token=([A-Za-z0-9_-]+)", sent[0]).group(1)
+
+    def beta():
+        with SessionLocal() as db:
+            return db.query(User).filter(User.email == "owner@beta.example.com").one()
+
+    beta_hash = beta().email_verification_token_hash
+    verified = client.post("/auth/verify-email", json={"token": alpha_token, "company_id": beta().company_id})
+    assert verified.status_code == 200
+    assert verified.json()["user"]["email"] == "owner@alpha.example.com"
+    assert verified.json()["user"]["company_id"] != beta().company_id
+
+    # Beta is still pending, with its own link, and cannot sign in.
+    assert beta().email_verified_at is None and beta().email_verification_token_hash == beta_hash
+    assert client.post("/auth/login", json={"email": "owner@beta.example.com", "password": PASSWORD}).json()["code"] == "email_unverified"
+
+    # Alpha's (verified) resend does nothing to Beta.
+    client.post("/auth/resend-verification", json={"email": "owner@alpha.example.com"})
+    assert beta().email_verification_token_hash == beta_hash and len(sent) == 2

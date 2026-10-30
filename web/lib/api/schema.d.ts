@@ -434,8 +434,33 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Register */
+        /**
+         * Register
+         * @description 201 with tokens, or (3.12, REQUIRE_EMAIL_VERIFICATION=true) 202 {verification_required, email}: a confirmation
+         *     link is emailed and the owner signs in through POST /auth/verify-email. 503 when that email cannot be sent.
+         */
         post: operations["register_auth_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/resend-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend Verification
+         * @description 3.12: a new confirmation link. Always the same 202 answer, whether or not the address has an account waiting
+         *     for confirmation (nothing is revealed); at most one email per account per minute.
+         */
+        post: operations["resend_verification_auth_resend_verification_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -555,6 +580,26 @@ export interface paths {
         get: operations["start_auth_sso__config_id__start_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Email
+         * @description 3.12: confirms the address with the emailed one-time token and signs the owner in (the same answers as login).
+         */
+        post: operations["verify_email_auth_verify_email_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6613,6 +6658,14 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** ResendVerificationRequest */
+        ResendVerificationRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+        };
         /** RoiSettings */
         RoiSettings: {
             /** Monthly Email */
@@ -8146,6 +8199,24 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * VerificationPending
+         * @description 3.12: sign-up (and resend) answer while the email address is unconfirmed: no tokens.
+         */
+        VerificationPending: {
+            /** Email */
+            email: string;
+            /**
+             * Verification Required
+             * @default true
+             */
+            verification_required: boolean;
+        };
+        /** VerifyEmailRequest */
+        VerifyEmailRequest: {
+            /** Token */
+            token: string;
+        };
         /** WebhookDeliveryOut */
         WebhookDeliveryOut: {
             /** Attempts */
@@ -9071,6 +9142,48 @@ export interface operations {
                     "application/json": components["schemas"]["TokenResponse"];
                 };
             };
+            /** @description Account created; the email address must be confirmed first (no tokens). */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationPending"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_verification_auth_resend_verification_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResendVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationPending"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -9253,6 +9366,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_email_auth_verify_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"] | components["schemas"]["MfaChallengeOut"];
                 };
             };
             /** @description Validation Error */

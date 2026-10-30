@@ -20,6 +20,9 @@ from tests.conftest import PASSWORD, auth_header, register
 
 PUBLIC = {("POST", "/auth/register"), ("POST", "/auth/login"), ("POST", "/auth/refresh")}
 
+# 3.12 email verification: the emailed one-time token is the credential; resend always answers the same (no data).
+PUBLIC |= {("POST", "/auth/verify-email"), ("POST", "/auth/resend-verification")}
+
 # Liveness and the API banner (main.py): no data.
 PUBLIC |= {("GET", "/health"), ("GET", "/")}
 

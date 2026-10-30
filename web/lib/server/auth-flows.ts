@@ -39,6 +39,9 @@ async function postJson(path: string, payload: unknown, ip?: string): Promise<{ 
   }
 }
 
+/** Machine-readable codes from the API that the sign-in pages act on; any other code is dropped. */
+const PASSED_CODES = new Set(["email_unverified"]);
+
 function failure(response: Response, body: unknown): FlowResult {
   const status = response.status;
   if (status === 429) {
@@ -50,7 +53,8 @@ function failure(response: Response, body: unknown): FlowResult {
     };
   }
   if (status === 400 || status === 401 || status === 403) {
-    return { status, body: { detail: safeDetail(body, "Sign-in failed.") } };
+    const code = body && typeof body === "object" ? (body as { code?: unknown }).code : undefined;
+    return { status, body: { detail: safeDetail(body, "Sign-in failed."), ...(typeof code === "string" && PASSED_CODES.has(code) ? { code } : {}) } };
   }
   if (status === 422) return { status, body: { detail: "Please check the details you entered." } };
   return UNAVAILABLE;
@@ -101,7 +105,10 @@ function registerValidationMessage(body: unknown): string {
   return "Please check the details you entered.";
 }
 
-/** Self-service sign-up: creates the company and its owner, then signs in (tokens only in httpOnly cookies). */
+/**
+ * Self-service sign-up: creates the company and its owner, then signs in (tokens only in httpOnly cookies). When the API
+ * requires email verification it answers 202 without tokens: { verification_required: true, email } is passed on.
+ */
 export async function register(jar: CookieJar, input: Record<string, unknown>, ip?: string): Promise<FlowResult> {
   const companyName = str(typeof input.company_name === "string" ? input.company_name.trim() : input.company_name, 2, 200);
   const email = str(input.email, 3, 320);
@@ -111,6 +118,12 @@ export async function register(jar: CookieJar, input: Record<string, unknown>, i
   const result = await postJson("auth/register", { company_name: companyName, email, password }, ip);
   if (!result) return UNAVAILABLE;
   if (result.response.status === 422) return { status: 422, body: { detail: registerValidationMessage(result.body) } };
+  if (result.response.status === 503) return { status: 503, body: { detail: "Sign-up is temporarily unavailable. Please try again later." } };
+  if (result.response.status === 202) {
+    const pending = result.body as { verification_required?: unknown; email?: unknown } | null;
+    if (pending?.verification_required !== true) return UNAVAILABLE;
+    return { status: 202, body: { verification_required: true, email: typeof pending.email === "string" ? pending.email.slice(0, 320) : email } };
+  }
   if (!result.response.ok) {
     const failed = failure(result.response, result.body);
     return failed.status === 400 || failed.status === 403 ? { ...failed, body: { detail: safeDetail(result.body, "Sign-up failed.") } } : failed;
@@ -119,6 +132,40 @@ export async function register(jar: CookieJar, input: Record<string, unknown>, i
   if (!isTokenResponse(result.body)) return UNAVAILABLE;
   setSession(jar, result.body);
   return { status: 201, body: { user: result.body.user } };
+}
+
+/** The emailed confirmation link (/verify-email?token=...): confirms the address and signs in like a password sign-in. */
+export async function verifyEmail(jar: CookieJar, input: Record<string, unknown>, ip?: string): Promise<FlowResult> {
+  const token = str(input.token, 20, 200);
+  if (!token) return { status: 400, body: { detail: "This confirmation link is invalid or has expired. Sign in to get a new one." } };
+
+  const result = await postJson("auth/verify-email", { token }, ip);
+  if (!result) return UNAVAILABLE;
+  if (!result.response.ok) return failure(result.response, result.body);
+
+  const body = result.body as Record<string, unknown> | null;
+
+  if (body && body.mfa_required === true && typeof body.mfa_token === "string") {
+    const ttl = typeof body.expires_in === "number" ? Math.min(Math.max(body.expires_in, 60), 900) : 300;
+    setStepCookie(jar, MFA_COOKIE, body.mfa_token, ttl);
+    return { status: 200, body: { mfa_required: true } };
+  }
+
+  if (!isTokenResponse(body)) return UNAVAILABLE;
+  setSession(jar, body);
+  return { status: 200, body: { user: body.user } };
+}
+
+/** A new confirmation email. The API answers the same whether or not the address has an account waiting. */
+export async function resendVerification(_jar: CookieJar, input: Record<string, unknown>, ip?: string): Promise<FlowResult> {
+  const email = str(input.email, 3, 320);
+  if (!email) return { status: 422, body: { detail: "Enter your work email." } };
+
+  const result = await postJson("auth/resend-verification", { email }, ip);
+  if (!result) return UNAVAILABLE;
+  if (result.response.status === 422) return { status: 422, body: { detail: "Enter a valid work email." } };
+  if (!result.response.ok) return failure(result.response, result.body);
+  return { status: 202, body: { verification_required: true } };
 }
 
 /** Second sign-in step: the authenticator code (or a recovery code) plus the mfa token kept in the cookie. */

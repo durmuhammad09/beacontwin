@@ -26,6 +26,8 @@ os.environ["JWT_SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256-01
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 os.environ["AI_PROVIDER"] = "none"
 os.environ["ALLOW_REGISTRATION"] = "true"
+# 3.12: register() below signs straight in; tests/test_email_verification.py turns verification on per test.
+os.environ["REQUIRE_EMAIL_VERIFICATION"] = "false"
 
 
 from fastapi.testclient import TestClient  # noqa: E402

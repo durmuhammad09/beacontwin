@@ -12,6 +12,7 @@ notifications for every company).
     py worker.py run-once --job roi_report                # email last month's ROI summary PDF to owners / admins (3.8; --force sends again)
     py worker.py run-once --job scenarios                 # run the queued saved scenarios once (3.10; every poll in the loop)
     py worker.py run-once --job signals                  # external risk signals: fetch due feeds, match, alert (3.5; --force ignores intervals)
+    py worker.py run-once --job unverified_signups       # remove self sign-ups never confirmed by email within 72 hours (3.12)
 
 The loop is a small dependency-free scheduler: every WORKER_POLL_SECONDS it
 checks whether the nightly time (NIGHTLY_JOB_HOUR_UTC:NIGHTLY_JOB_MINUTE_UTC)
@@ -38,6 +39,7 @@ from core import external_signals  # noqa: E402
 import signals  # noqa: E402
 from core import webhooks  # noqa: E402
 from core import privacy  # noqa: E402
+from core import email_verification  # noqa: E402
 from core import roi, roi_report, scenarios  # noqa: E402
 from database.session import SessionLocal, utcnow  # noqa: E402
 from observability import health, logs, metrics, telemetry, worker_side  # noqa: E402
@@ -164,6 +166,7 @@ def tick(now: datetime, settings: dict) -> None:
 
     deliver_webhooks(utcnow())  # events the sweep just emitted
     run_privacy(now)
+    remove_unverified_signups(now)
 
     if now.day <= 7:  # the first week of the month; each company's report is claimed once per month
         send_roi_reports(now)
@@ -197,6 +200,22 @@ def run_privacy(now: datetime) -> dict:
 
     if result.get("status") in ("SUCCEEDED", "FAILED"):
         logger.info("Privacy job: %s", result)
+
+    return result
+
+
+def remove_unverified_signups(now: datetime) -> dict:
+    """3.12: delete self-registered companies whose only user never confirmed the email (72 hours). Never raises."""
+
+    try:
+        with metrics.job_timer(jobs.UNVERIFIED_SIGNUPS):
+            result = email_verification.cleanup_unverified(SessionLocal, now=now)
+    except Exception as exc:  # a database outage must not stop the worker
+        logger.error("Unverified sign-up cleanup failed: %s", type(exc).__name__)
+        return {}
+
+    if result.get("deleted_companies") or result.get("failed"):
+        logger.info("Unverified sign-ups removed: %s", result)
 
     return result
 
@@ -263,6 +282,11 @@ def run_once(job: str, company_id=None, force: bool = False) -> int:
         result = send_roi_reports(utcnow(), trigger="cli", force=force)
         print(f"{job}: {result}")
         return 0 if result.get("status") in ("SUCCEEDED", "ALREADY_DONE", "SKIPPED_NO_SMTP") else 1
+
+    if job == jobs.UNVERIFIED_SIGNUPS:  # every company of this region (--company and --force are ignored)
+        result = remove_unverified_signups(utcnow())
+        print(f"{job}: {result}")
+        return 0 if result and not result.get("failed") else 1
 
     if job == jobs.PRIVACY:  # every company of this region (--company is ignored)
         result = privacy.run(SessionLocal, trigger="cli", force=force)

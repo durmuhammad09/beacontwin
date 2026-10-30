@@ -1,13 +1,15 @@
 import os
 from typing import Optional, Union
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from api.schemas import MfaChallengeOut
-from core import mfa, privacy, sso
-from database.models import User
-from database.session import get_db
+from core import email_verification, mfa, privacy, sso
+from core.email_verification import VerificationError
+from database.models import Company, User
+from database.session import get_db, utcnow
 from security.audit import create_audit_log
 from security.auth_service import (
     RegistrationError,
@@ -27,8 +29,11 @@ from security.schemas import (
     PasswordChange,
     RefreshRequest,
     RegisterRequest,
+    ResendVerificationRequest,
     TokenResponse,
     UserResponse,
+    VerificationPending,
+    VerifyEmailRequest,
 )
 
 
@@ -41,11 +46,47 @@ def _token_response(tokens: dict) -> TokenResponse:
     )
 
 
-@router.post("/register", response_model=TokenResponse, status_code=201)
+# 3.12: what a sign-in by an unconfirmed owner gets (after the correct password only): 403 with this code.
+EMAIL_UNVERIFIED = {
+    "detail": "Verify your email address first. Check your inbox for the link we sent.",
+    "code": "email_unverified",
+}
+
+
+def _pending(email: str) -> JSONResponse:
+    return JSONResponse(status_code=202, content=VerificationPending(email=email).model_dump())
+
+
+def _send_verification(request: Request, background: BackgroundTasks, db: Session, user: User, path: str, token: str) -> None:
+    """Emails the link after the response (a delivery failure is logged; the owner can resend) and audits it."""
+
+    company = db.get(Company, user.company_id)
+    background.add_task(email_verification.send, user.email, company.name if company else "", token)
+    create_audit_log(
+        company_id=user.company_id, user_id=user.id, action="EMAIL_VERIFICATION_SENT", method="POST",
+        path=path, status_code=202, ip_address=client_ip(request),
+    )
+
+
+@router.post(
+    "/register", response_model=TokenResponse, status_code=201,
+    responses={202: {"model": VerificationPending, "description": "Account created; the email address must be confirmed first (no tokens)."}},
+)
 @limiter.limit("5/minute")
-def register(request: Request, payload: RegisterRequest, db: Session = Depends(get_db)):
+def register(request: Request, payload: RegisterRequest, background: BackgroundTasks, db: Session = Depends(get_db)):
+    """
+    201 with tokens, or (3.12, REQUIRE_EMAIL_VERIFICATION=true) 202 {verification_required, email}: a confirmation
+    link is emailed and the owner signs in through POST /auth/verify-email. 503 when that email cannot be sent.
+    """
+
     if os.getenv("ALLOW_REGISTRATION", "true").lower() != "true":
         raise HTTPException(status_code=403, detail="Self-registration is disabled.")
+
+    verify = email_verification.required()
+
+    # No account nobody could open: without email the link cannot be sent.
+    if verify and not email_verification.email_configured():
+        raise HTTPException(status_code=503, detail="Sign-up is temporarily unavailable. Please try again later.")
 
     try:
         user = register_user(
@@ -53,6 +94,7 @@ def register(request: Request, payload: RegisterRequest, db: Session = Depends(g
             company_name=payload.company_name,
             email=payload.email,
             password=payload.password,
+            verified=not verify,
         )
     except RegistrationError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -60,7 +102,71 @@ def register(request: Request, payload: RegisterRequest, db: Session = Depends(g
     request.state.user_id = user.id
     request.state.company_id = user.company_id
 
+    if not verify:
+        return _token_response(issue_tokens(db, user))
+
+    token = email_verification.issue_token(user)
+    db.commit()
+    _send_verification(request, background, db, user, "/auth/register", token)
+    return _pending(user.email)
+
+
+@router.post("/verify-email", response_model=Union[TokenResponse, MfaChallengeOut])
+@limiter.limit("10/minute")
+def verify_email(request: Request, payload: VerifyEmailRequest, db: Session = Depends(get_db)):
+    """3.12: confirms the address with the emailed one-time token and signs the owner in (the same answers as login)."""
+
+    try:
+        user = email_verification.verify(db, payload.token)
+    except VerificationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    create_audit_log(
+        company_id=user.company_id, user_id=user.id, action="EMAIL_VERIFIED", method="POST",
+        path="/auth/verify-email", status_code=200, ip_address=client_ip(request),
+    )
+
+    company = db.get(Company, user.company_id)
+
+    if company is None or not company.is_active:
+        raise HTTPException(status_code=403, detail="Company account is inactive")
+
+    # The same checks as a password sign-in, in the same order.
+    if not sso.password_login_allowed(db, user):
+        raise HTTPException(status_code=403, detail="Your company requires single sign-on. Use 'Sign in with SSO'.")
+
+    privacy.check_sign_in(db, user)
+
+    if user.mfa_enabled_at is not None:
+        return MfaChallengeOut(mfa_token=mfa.create_mfa_token(user), expires_in=mfa.MFA_TOKEN_MINUTES * 60)
+
+    user.last_login_at = utcnow()
+    db.commit()
+    request.state.user_id = user.id
+    request.state.company_id = user.company_id
+
     return _token_response(issue_tokens(db, user))
+
+
+@router.post("/resend-verification", response_model=VerificationPending, status_code=202)
+@limiter.limit("3/minute;10/hour")
+def resend_verification(
+    request: Request, payload: ResendVerificationRequest, background: BackgroundTasks, db: Session = Depends(get_db),
+):
+    """
+    3.12: a new confirmation link. Always the same 202 answer, whether or not the address has an account waiting
+    for confirmation (nothing is revealed); at most one email per account per minute.
+    """
+
+    email = payload.email.strip().lower()
+
+    if email_verification.email_configured():
+        pending = email_verification.resend(db, email)
+
+        if pending is not None:
+            _send_verification(request, background, db, pending[0], "/auth/resend-verification", pending[1])
+
+    return _pending(email)
 
 
 @router.post("/login", response_model=Union[TokenResponse, MfaChallengeOut])
@@ -86,6 +192,14 @@ def login(request: Request, payload: LoginRequest, db: Session = Depends(get_db)
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
         )
+
+    # 3.12: the address is not confirmed yet. Said only after a correct password, like the SSO answer below.
+    if user.email_verified_at is None:
+        create_audit_log(
+            company_id=user.company_id, user_id=user.id, action="LOGIN_EMAIL_UNVERIFIED", method="POST",
+            path="/auth/login", status_code=403, ip_address=client_ip(request),
+        )
+        return JSONResponse(status_code=403, content=EMAIL_UNVERIFIED)
 
     # SSO enforced (3.1): only break-glass owners with MFA keep password sign-in.
     # Said only after a correct password, so it reveals nothing to a guesser.

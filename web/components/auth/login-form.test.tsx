@@ -51,6 +51,33 @@ describe("LoginForm", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("offers to resend the confirmation email when the address is not confirmed yet", async () => {
+    authRequest
+      .mockRejectedValueOnce(new ApiError(403, "Verify your email address first.", { code: "email_unverified" }))
+      .mockResolvedValueOnce({ verification_required: true });
+    const user = userEvent.setup();
+    setup();
+    await user.type(screen.getByLabelText("Email"), "a@example.com");
+    await user.type(screen.getByLabelText("Password"), "secret-pw");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Verify your email address first.");
+
+    await user.click(screen.getByRole("button", { name: /Resend email/ }));
+    await waitFor(() => expect(authRequest).toHaveBeenLastCalledWith("/resend-verification", { email: "a@example.com" }));
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("shows no resend button for other refusals", async () => {
+    authRequest.mockRejectedValue(new ApiError(401, "Invalid email or password."));
+    const user = userEvent.setup();
+    setup();
+    await user.type(screen.getByLabelText("Email"), "a@example.com");
+    await user.type(screen.getByLabelText("Password"), "wrong");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("button", { name: /Resend email/ })).toBeNull();
+  });
+
   it("asks for the authenticator code when MFA is required, then signs in", async () => {
     authRequest.mockResolvedValueOnce({ mfa_required: true }).mockResolvedValueOnce({ user: {} });
     const user = userEvent.setup();

@@ -8292,6 +8292,20 @@
         "title": "RegisterRequest",
         "type": "object"
       },
+      "ResendVerificationRequest": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "ResendVerificationRequest",
+        "type": "object"
+      },
       "RoiSettings": {
         "properties": {
           "monthly_email": {
@@ -13290,6 +13304,40 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VerificationPending": {
+        "description": "3.12: sign-up (and resend) answer while the email address is unconfirmed: no tokens.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "verification_required": {
+            "default": true,
+            "title": "Verification Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "VerificationPending",
+        "type": "object"
+      },
+      "VerifyEmailRequest": {
+        "properties": {
+          "token": {
+            "maxLength": 200,
+            "minLength": 20,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "VerifyEmailRequest",
+        "type": "object"
+      },
       "WebhookDeliveryOut": {
         "properties": {
           "attempts": {
@@ -15006,6 +15054,7 @@
     },
     "/auth/register": {
       "post": {
+        "description": "201 with tokens, or (3.12, REQUIRE_EMAIL_VERIFICATION=true) 202 {verification_required, email}: a confirmation\nlink is emailed and the owner signs in through POST /auth/verify-email. 503 when that email cannot be sent.",
         "operationId": "register_auth_register_post",
         "requestBody": {
           "content": {
@@ -15028,6 +15077,16 @@
             },
             "description": "Successful Response"
           },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationPending"
+                }
+              }
+            },
+            "description": "Account created; the email address must be confirmed first (no tokens)."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -15040,6 +15099,48 @@
           }
         },
         "summary": "Register",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/resend-verification": {
+      "post": {
+        "description": "3.12: a new confirmation link. Always the same 202 answer, whether or not the address has an account waiting\nfor confirmation (nothing is revealed); at most one email per account per minute.",
+        "operationId": "resend_verification_auth_resend_verification_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationPending"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resend Verification",
         "tags": [
           "auth"
         ]
@@ -15344,6 +15445,56 @@
         "summary": "Start",
         "tags": [
           "sso sign-in"
+        ]
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "description": "3.12: confirms the address with the emailed one-time token and signs the owner in (the same answers as login).",
+        "operationId": "verify_email_auth_verify_email_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/TokenResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MfaChallengeOut"
+                    }
+                  ],
+                  "title": "Response Verify Email Auth Verify Email Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Email",
+        "tags": [
+          "auth"
         ]
       }
     },

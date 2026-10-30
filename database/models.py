@@ -258,12 +258,24 @@ class User(Base):
     failed_login_count = Column(Integer, nullable=False, default=0, server_default=text("0"))
     locked_until = Column(DateTime, nullable=True)
 
+    # Email verification (3.12, migration 0027; see core/email_verification.py). Verified at creation by default
+    # (SSO / SCIM / invited users, scripts): only a self-registered owner starts with NULL, and cannot sign in until
+    # the emailed link is used. Only the SHA-256 of the one-time token is stored; sent_at is its age (expiry, cooldown).
+    email_verified_at = Column(DateTime, nullable=True, default=utcnow)
+    email_verification_token_hash = Column(String(64), nullable=True)
+    email_verification_sent_at = Column(DateTime, nullable=True)
+
     __table_args__ = (
         # Target of the SCIM group members' composite tenant key.
         UniqueConstraint("company_id", "id", name="uq_users_company_id"),
         CheckConstraint("token_version >= 0", name="ck_users_token_version"),
         CheckConstraint("failed_login_count >= 0", name="ck_users_failed_login_count"),
+        Index("uq_users_email_verification_token", "email_verification_token_hash", unique=True),
     )
+
+    @property
+    def email_verified(self) -> bool:
+        return self.email_verified_at is not None
 
     @property
     def mfa_enabled(self) -> bool:

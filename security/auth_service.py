@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from core import billing, privacy
+from core.errors import AccessRefusedError
 from core.stock import ensure_default_location
 from database.models import Company, CompanySettings, RefreshToken, User
 from database.session import utcnow
@@ -50,7 +51,9 @@ REGISTRATION_CONFLICT = (
 # REGISTER COMPANY + OWNER
 # ============================================================
 
-def register_user(db: Session, company_name: str, email: str, password: str) -> User:
+def register_user(db: Session, company_name: str, email: str, password: str, verified: bool = True) -> User:
+    """verified=False (3.12, REQUIRE_EMAIL_VERIFICATION): the owner cannot sign in until the emailed link is used."""
+
     email = email.strip().lower()
     company_name = " ".join(company_name.split())
 
@@ -87,6 +90,12 @@ def register_user(db: Session, company_name: str, email: str, password: str) -> 
             is_active=True,
         )
         db.add(user)
+
+        if not verified:
+            # The column defaults to "verified now" (an explicit None at insert would get that default too).
+            db.flush()
+            user.email_verified_at = None
+
         db.commit()
 
     except IntegrityError as exc:
@@ -137,7 +146,10 @@ def authenticate_user(db: Session, email: str, password: str) -> Optional[User]:
     if company is None or not company.is_active:
         return None
 
-    user.last_login_at = utcnow()
+    # 3.12: an unverified owner proved the password but is not signed in (the router answers 403 email_unverified).
+    if user.email_verified_at is not None:
+        user.last_login_at = utcnow()
+
     db.commit()
     db.refresh(user)
 
@@ -148,6 +160,10 @@ def issue_tokens(db: Session, user: User) -> dict:
     # 3.2: every sign-in path (password, MFA, SSO, refresh) ends here. Another
     # region's company, or a company pending deletion (owners excepted): 403.
     privacy.check_sign_in(db, user)
+
+    # 3.12: never a session for an unconfirmed address (the sign-in routes refuse earlier, with a clearer answer).
+    if user.email_verified_at is None:
+        raise AccessRefusedError("Verify your email address first.")
 
     version = user.token_version or 0
     access_token = create_access_token(user.id, user.company_id, user.role, version)

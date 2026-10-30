@@ -604,6 +604,25 @@ have no cost.
   - `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` is now at most 60 (was 1440); startup fails above that.
   - A refresh token is claimed with one atomic update: two concurrent refreshes with the same token cannot both
     succeed (the loser is treated as reuse and every session of the user ends).
+- **Email verification on self sign-up (3.12, migration 0027; `core/email_verification.py`).**
+  - With `REQUIRE_EMAIL_VERIFICATION=true` (default) `POST /auth/register` creates the company and its OWNER
+    unconfirmed and answers `202 {"verification_required": true, "email": ...}` without tokens. A link
+    (`<WEB_APP_URL>/verify-email?token=...`) is emailed through the `SMTP_*` settings; the token is 256 random bits,
+    only its SHA-256 is stored, it works once and expires after `EMAIL_VERIFICATION_HOURS` (default 24).
+  - `POST /auth/verify-email {token}` confirms the address and signs in (the same answers and checks as
+    `/auth/login`: SSO enforcement, data region, MFA). A used, unknown or expired link gets one generic 400.
+  - `POST /auth/login` by an unconfirmed owner: the generic 401 for a wrong password (counted by the throttling),
+    and only after the **correct** password `403 {"detail": ..., "code": "email_unverified"}`. Access tokens of an
+    unconfirmed user are refused too (no sign-in path issues one; defence in depth).
+  - `POST /auth/resend-verification {email}` always answers the same `202`, whether or not the address has an
+    account waiting (no account discovery); 3 per minute and 10 per hour per IP, and at most one email per account
+    per minute. A new link replaces the old one.
+  - Without SMTP sign-up is refused with `503` (no account nobody could open); the API logs a warning at start-up
+    when `ALLOW_REGISTRATION=true`, `REQUIRE_EMAIL_VERIFICATION=true` and `SMTP_HOST` is empty.
+  - Users created any other way (SSO / SCIM, added by an owner, scripts) are verified at creation; existing users are
+    verified by the migration. The worker deletes a self-registered company whose only user is still unconfirmed
+    after 72 hours (`py worker.py run-once --job unverified_signups`; nightly in the loop); a company with any other
+    user is never touched. Audit actions: `EMAIL_VERIFICATION_SENT`, `EMAIL_VERIFIED`, `LOGIN_EMAIL_UNVERIFIED`.
 - **Other protections.**
   - Per-IP rate limits. The client address comes from (1) `X-SCDT-Client-IP`, only with the shared
     `CLIENT_IP_SECRET` (the web app sends both, so the limits see real users and not the web server, even though
@@ -1865,8 +1884,9 @@ files for other uses (slides, email, social) are in `web/public/brand/` (`beacon
 | Route | Who | What |
 |---|---|---|
 | `/` | everyone (signed-in users go to `/overview`) | Public home page: features, how it works, security, pricing |
-| `/signup` | signed-out visitors | Self-service trial: company name, work email, password. Creates the company and its OWNER through `POST /api/auth/register` (BFF → `POST /auth/register`; tokens only in httpOnly cookies) and opens the app. The API's `ALLOW_REGISTRATION=false` turns it off (the page then shows "Self-registration is disabled.") |
-| `/login` | signed-out visitors | Sign-in (password, MFA, SSO) |
+| `/signup` | signed-out visitors | Self-service trial: company name, work email, password. Creates the company and its OWNER through `POST /api/auth/register` (BFF → `POST /auth/register`; tokens only in httpOnly cookies) and opens the app, or (3.12, `REQUIRE_EMAIL_VERIFICATION=true`) shows "Check your email" with a "Resend email" button. The API's `ALLOW_REGISTRATION=false` turns it off (the page then shows "Self-registration is disabled.") |
+| `/verify-email` | everyone | The emailed confirmation link (3.12): removes the token from the address bar, confirms it through `POST /api/auth/verify-email` (sets the session cookies like sign-in) and opens `/overview` |
+| `/login` | signed-out visitors | Sign-in (password, MFA, SSO). An unconfirmed owner sees "Verify your email address first" and a "Resend email" button (`POST /api/auth/resend-verification`) |
 | `/overview` and the app pages | signed-in users | The application (it used to live at `/`) |
 
 The public pages and the sign-in pages always use the light theme; inside the app users choose light, dark or system.
@@ -1917,7 +1937,7 @@ Browser ──same origin──► Next.js (web/)  ──server-side──►  F
   `APP_ORIGIN`, or to `Host` when unset; `Sec-Fetch-Site: same-origin` when there is no `Origin`) and carry `X-SCDT-CSRF: 1`, a
   header a cross-site page cannot add without a CORS preflight, which the app never answers.
 - **Route guard**: `web/proxy.ts` (the Next.js 16 name for middleware) sends visitors without a session cookie to `/login?next=...` (`next` is restricted to
-  same-origin paths). `/`, `/login`, `/signup` and `/sso/callback` are public; a signed-in user opening `/`, `/login` or
+  same-origin paths). `/`, `/login`, `/signup`, `/sso/callback` and `/verify-email` are public; a signed-in user opening `/`, `/login` or
   `/signup` goes straight to `/overview`. The API validates the token on every call, so the guard is only a convenience.
 - **Sign-up** (`/api/auth/register`) passes only a fixed set of messages back: the API's password rule text (checked against
   a strict pattern), fixed texts for a bad email or company name, and the API's own short refusal (duplicate email, sign-up
@@ -2484,11 +2504,23 @@ delivery log are lost. Business data is not touched.
 - `reference_type` `INTEGRATION` joins the system reference types clients cannot send.
 - Backups exclude `integrations` and `sync_runs`.
 
-### Upgrading to 3.12 (migration 0026)
+### Upgrading to 3.12 (migrations 0026 and 0027)
 
 - **Back up first**, then `py -m alembic upgrade head`. `users` gains `token_version`, `failed_login_count` (both
   `0`) and `locked_until` (empty); no backfill, nobody is signed out (tokens without a version count as 0).
   `py -m alembic downgrade 0025` drops the three columns.
+- **Email verification on sign-up (0027).** `users` gains `email_verified_at`, `email_verification_token_hash`
+  (unique index) and `email_verification_sent_at`; every existing user is marked verified (`created_at`), so nobody
+  is locked out. `py -m alembic downgrade 0026` drops them (pending sign-ups become normal accounts).
+  - **Before upgrading a stack with `ALLOW_REGISTRATION=true`:** configure SMTP (`SMTP_HOST`, `SMTP_FROM`, ...) and
+    set `WEB_APP_URL` to the web app's public https address. Without SMTP every sign-up gets 503 until it is set (or
+    set `REQUIRE_EMAIL_VERIFICATION=false` to keep the old behaviour). Send from a domain with SPF / DKIM / DMARC set
+    up at your provider so the links reach inboxes.
+  - `POST /auth/register` answers 202 without tokens when verification is on (clients that expected tokens: the web
+    app, the Streamlit dashboard and `load_demo.py --register` handle it). Unconfirmed sign-ups older than 72 hours
+    are deleted by the worker.
+  - New settings: `REQUIRE_EMAIL_VERIFICATION` (default `true`), `EMAIL_VERIFICATION_HOURS` (1-168, default 24),
+    `WEB_APP_URL` (default `http://localhost:3000`).
 - **Python dependencies are locked** (`requirements.lock`, `requirements-dev.lock`, with hashes, for Python 3.12 on
   every platform). Install with `pip install --require-hashes -r requirements.lock` (the Dockerfile and CI do).
   After changing `requirements.txt` / `requirements-dev.txt` regenerate both:
@@ -3252,7 +3284,7 @@ Interactive docs are at `/docs` (off when `APP_ENV=production` unless `API_DOCS_
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/change-password`; `GET /auth/me` |
+| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/change-password`, `/auth/verify-email`, `/auth/resend-verification` (3.12); `GET /auth/me` |
 | Health / metrics (3.3) | `GET /health/live`, `GET /health/ready`, `GET /health`; `GET /metrics` (404 unless `METRICS_ENABLED`, then bearer `METRICS_TOKEN`); see [Observability and operations](#observability-and-operations-33) |
 | Users | `GET/POST /users`, `PATCH /users/{id}` |
 | SSO / MFA / SCIM (3.1) | `/auth/sso/*`, `/auth/mfa/*`, `/sso/*` (OWNER), `/scim/v2/*` (SCIM token): see [Single sign-on, MFA and SCIM](#single-sign-on-mfa-and-scim) |

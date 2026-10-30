@@ -71,8 +71,10 @@ def render_login() -> None:
                     st.error("Passwords do not match.")
                 else:
                     try:
-                        api.register(company.strip(), email.strip(), password)
-                        st.rerun()
+                        if api.register(company.strip(), email.strip(), password):
+                            st.rerun()
+                        else:  # 3.12: confirm the email address first, then sign in
+                            st.success("Check your email: open the link we sent to confirm your address, then sign in.")
                     except api.ApiError as exc:
                         api.show_error(exc)
 

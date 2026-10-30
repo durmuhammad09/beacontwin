@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACCESS_COOKIE, MFA_COOKIE, REFRESH_COOKIE, SSO_VERIFIER_COOKIE } from "./config";
-import { currentUser, login, logout, register, ssoDiscover, ssoExchange, verifyMfa } from "./auth-flows";
+import { currentUser, login, logout, register, resendVerification, ssoDiscover, ssoExchange, verifyEmail, verifyMfa } from "./auth-flows";
 import { resetRefreshState } from "./session";
 import { fakeJar, jsonResponse, tokenBody } from "./testing";
 import { createHash } from "node:crypto";
@@ -126,11 +126,76 @@ describe("register", () => {
     expect((await register(fakeJar(), input)).status).toBe(502);
   });
 
+  it("passes on that the email address must be confirmed first, without a session", async () => {
+    const jar = fakeJar();
+    fetchMock.mockResolvedValue(jsonResponse({ verification_required: true, email: "owner@acme.example" }, 202));
+
+    const result = await register(jar, input);
+
+    expect(result).toEqual({ status: 202, body: { verification_required: true, email: "owner@acme.example" } });
+    expect(jar.store.size).toBe(0);
+  });
+
+  it("says sign-up is unavailable when the API cannot send the confirmation email", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ detail: "anything" }, 503));
+    const result = await register(fakeJar(), input);
+    expect(result.status).toBe(503);
+    expect(result.body.detail).toBe("Sign-up is temporarily unavailable. Please try again later.");
+  });
+
   it("validates input before calling the API", async () => {
     expect((await register(fakeJar(), { ...input, company_name: " " })).status).toBe(422);
     expect((await register(fakeJar(), { ...input, email: "" })).status).toBe(422);
     expect((await register(fakeJar(), { ...input, password: "x".repeat(200) })).status).toBe(422);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("email verification", () => {
+  it("passes the email_unverified code of a refused sign-in on, and no other code", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "Verify your email address first.", code: "email_unverified" }, 403));
+    const refused = await login(fakeJar(), { email: "a@example.com", password: TEST_PW });
+    expect(refused).toEqual({ status: 403, body: { detail: "Verify your email address first.", code: "email_unverified" } });
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "No.", code: "<script>" }, 403));
+    expect((await login(fakeJar(), { email: "a@example.com", password: TEST_PW })).body).toEqual({ detail: "No." });
+  });
+
+  it("trades the emailed token for the session (tokens only in httpOnly cookies)", async () => {
+    const jar = fakeJar();
+    const tokens = tokenBody(5);
+    fetchMock.mockResolvedValue(jsonResponse(tokens));
+
+    const result = await verifyEmail(jar, { token: "t".repeat(43) });
+
+    expect(result.status).toBe(200);
+    expect(fetchMock.mock.calls[0]![0]).toBe("http://api.test:8000/auth/verify-email");
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({ token: "t".repeat(43) });
+    expect(JSON.stringify(result.body)).not.toContain(tokens.refresh_token);
+    expect(jar.store.get(ACCESS_COOKIE)).toBe("access-5");
+  });
+
+  it("passes the API's refusal of a used or expired link on", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ detail: "This confirmation link is invalid or has expired." }, 400));
+    const result = await verifyEmail(fakeJar(), { token: "t".repeat(43) });
+    expect(result).toEqual({ status: 400, body: { detail: "This confirmation link is invalid or has expired." } });
+  });
+
+  it("refuses a malformed token without calling the API", async () => {
+    expect((await verifyEmail(fakeJar(), { token: "short" })).status).toBe(400);
+    expect((await verifyEmail(fakeJar(), {})).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("asks for a new link with the same answer for every address", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ verification_required: true, email: "a@example.com" }, 202));
+    const result = await resendVerification(fakeJar(), { email: "a@example.com" });
+    expect(result).toEqual({ status: 202, body: { verification_required: true } });
+    expect(fetchMock.mock.calls[0]![0]).toBe("http://api.test:8000/auth/resend-verification");
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "x" }, 429, { "retry-after": "60" }));
+    expect((await resendVerification(fakeJar(), { email: "a@example.com" })).status).toBe(429);
+    expect((await resendVerification(fakeJar(), { email: "" })).status).toBe(422);
   });
 });
 

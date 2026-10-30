@@ -61,7 +61,9 @@ ROI_REPORT = "roi_report"
 # 3.10: queued saved scenarios (core/scenarios.py): claimed one by one from the scenarios table (FOR UPDATE SKIP
 # LOCKED), every worker poll; the table is the queue, so these runs are not rows in job_runs.
 SCENARIOS = "scenarios"
-WORKER_JOBS = (NIGHTLY, INTEGRATIONS, PRIVACY, SIGNALS, ROI_REPORT, SCENARIOS)
+# 3.12: self sign-ups never confirmed by email (core/email_verification.py), removed after 72 hours; once a day.
+UNVERIFIED_SIGNUPS = "unverified_signups"
+WORKER_JOBS = (NIGHTLY, INTEGRATIONS, PRIVACY, SIGNALS, ROI_REPORT, SCENARIOS, UNVERIFIED_SIGNUPS)
 
 
 class JobBusy(ConflictError):

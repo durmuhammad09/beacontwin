@@ -208,13 +208,20 @@ def test_backup_file_contains_no_credentials(client, fernet, tmp_path):
     assert password_hash not in json.dumps(backup)
     # 3.1: the MFA secret, recovery codes and MFA state go too (a restored user re-enrols).
     assert backup["header"]["redacted_columns"] == {
-        "users": ["mfa_enabled_at", "mfa_last_used_step", "mfa_recovery_code_hashes", "mfa_secret_encrypted", "password_hash"],
+        # 3.12: the email verification token hash too (a pending owner asks for a new link after a restore).
+        "users": [
+            "email_verification_token_hash", "mfa_enabled_at", "mfa_last_used_step", "mfa_recovery_code_hashes",
+            "mfa_secret_encrypted", "password_hash",
+        ],
         # 3.9: supplier portal contacts keep no credentials either (re-invited after a restore).
         "supplier_contacts": ["invite_token_hash", "password_hash"],
     }
     assert "password_hash" not in backup["header"]["columns"]["users"]
     # 3.12: token_version is not a credential and survives a restore (revoked access tokens stay revoked).
     assert "token_version" in backup["tables"]["users"][0]
+    # 3.12: whether the address is confirmed is kept (a verified owner stays able to sign in).
+    assert "email_verified_at" in backup["tables"]["users"][0]
+    assert "email_verification_sent_at" in backup["tables"]["users"][0]
 
 
 def test_every_table_is_backed_up_or_explicitly_excluded():

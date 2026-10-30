@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api/errors";
 import { authRequest } from "@/lib/api/client";
 import { safeNext } from "@/lib/safe-redirect";
+import { ResendVerification } from "./resend-verification";
 
 type Step = "password" | "mfa";
 
@@ -35,6 +36,8 @@ export function LoginForm() {
   const [code, setCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The email address is not confirmed yet (403 email_unverified, said only after the right password).
+  const [unverified, setUnverified] = useState(false);
   const ssoReason = params.get("sso_error");
   const [error, setError] = useState<string | null>(
     ssoReason ? (SSO_ERRORS[ssoReason] ?? "Single sign-on failed. Please try again or use your password.") : null,
@@ -48,6 +51,7 @@ export function LoginForm() {
 
   const fail = (cause: unknown) => {
     setError(cause instanceof ApiError ? cause.message : "Something went wrong. Please try again.");
+    setUnverified(cause instanceof ApiError && cause.code === "email_unverified");
     if (cause instanceof ApiError && cause.code === "signin_expired") {
       setStep("password");
       setCode("");
@@ -58,6 +62,7 @@ export function LoginForm() {
     event.preventDefault();
     setBusy(true);
     setError(null);
+    setUnverified(false);
     try {
       const result = await authRequest<{ mfa_required?: boolean }>("/login", { email: email.trim(), password });
       setPassword("");
@@ -129,6 +134,11 @@ export function LoginForm() {
           <Alert variant="destructive" className="mb-4" id={errorId}>
             <AlertDescription className="mt-0">{error}</AlertDescription>
           </Alert>
+        )}
+        {unverified && step === "password" && (
+          <div className="mb-4">
+            <ResendVerification email={email} />
+          </div>
         )}
 
         {step === "password" ? (

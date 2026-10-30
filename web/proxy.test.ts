@@ -21,11 +21,12 @@ describe("route guard", () => {
     expect(call("/login?next=%2Fforecast", "scdt_at=abc").headers.get("location")).toBe("https://web.test/forecast");
   });
 
-  it("treats the home page, login, sign-up and SSO callback as public", () => {
+  it("treats the home page, login, sign-up, SSO callback and email confirmation as public", () => {
     expect(call("/").headers.get("location")).toBeNull();
     expect(call("/login").headers.get("location")).toBeNull();
     expect(call("/signup").headers.get("location")).toBeNull();
     expect(call("/sso/callback?code=x").headers.get("location")).toBeNull();
+    expect(call("/verify-email?token=abc").headers.get("location")).toBeNull();
   });
 
   it("sends signed-in users from the home page and sign-up straight into the app", () => {

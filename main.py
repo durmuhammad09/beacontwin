@@ -61,6 +61,7 @@ from api.routers import portal as portal_router  # noqa: E402
 from api.routers import supplier_contacts as supplier_contacts_router  # noqa: E402
 from api.routers import scenarios as scenarios_router  # noqa: E402
 from core import supplier_portal as supplier_portal_core  # noqa: E402
+from core import email_verification as email_verification_core  # noqa: E402
 from api import public as public_api  # noqa: E402
 from ai import config as ai_config  # noqa: E402
 from core import api_keys as api_key_core  # noqa: E402
@@ -150,6 +151,9 @@ async def lifespan(app: FastAPI):
     logger.info("External signals: %s", ", ".join(sorted(signals_pkg.enabled_providers())) or "DISABLED")
     # 3.9: refuses to start with a bad SUPPLIER_PORTAL_URL or supplier token / invitation lifetime (RuntimeError).
     supplier_portal_core.validate_env()
+    # 3.12: refuses to start with a bad REQUIRE_EMAIL_VERIFICATION, EMAIL_VERIFICATION_HOURS or WEB_APP_URL.
+    email_verification_core.validate_env()
+    logger.info("Email verification on sign-up: %s", "REQUIRED" if email_verification_core.required() else "OFF")
     logger.info("CORS: %s", ", ".join(CORS_ORIGINS) or "DISABLED (CORS_ALLOWED_ORIGINS not set)")
     logger.info("Geocoder: %s", geocoding_core.provider_name())
     logger.info("Metrics endpoint: %s", "ENABLED (bearer token)" if obs_metrics.enabled() else "DISABLED")
@@ -161,6 +165,9 @@ async def lifespan(app: FastAPI):
 
     if rate_limit_storage_warning():
         logger.warning(rate_limit_storage_warning())
+
+    if email_verification_core.startup_warning():
+        logger.warning(email_verification_core.startup_warning())
 
     yield
 

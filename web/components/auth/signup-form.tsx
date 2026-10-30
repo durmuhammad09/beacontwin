@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MailOpen } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api/errors";
 import { authRequest } from "@/lib/api/client";
 import { APP_HOME } from "@/lib/safe-redirect";
+import { ResendVerification } from "./resend-verification";
 
 /** Mirrors the API's rule (security/password.py) so people see the problem before submitting. */
 export function passwordProblems(password: string): string[] {
@@ -36,6 +37,8 @@ export function SignupForm() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set when the API asks for the email address to be confirmed first (202, no session yet).
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
   const problems = passwordProblems(password);
   const ready = company.trim().length >= 2 && email.trim().length >= 3 && problems.length === 0;
@@ -46,8 +49,12 @@ export function SignupForm() {
     setBusy(true);
     setError(null);
     try {
-      await authRequest("/register", { company_name: company.trim(), email: email.trim(), password });
+      const result = await authRequest<{ verification_required?: boolean; email?: string }>("/register", { company_name: company.trim(), email: email.trim(), password });
       setPassword("");
+      if (result?.verification_required) {
+        setPendingEmail(result.email || email.trim());
+        return;
+      }
       await queryClient.invalidateQueries({ queryKey: ["me"] });
       router.replace(APP_HOME);
       router.refresh();
@@ -57,6 +64,24 @@ export function SignupForm() {
       setBusy(false);
     }
   };
+
+  if (pendingEmail) {
+    return (
+      <Card>
+        <CardContent className="space-y-4 p-6" role="status">
+          <div className="flex items-center gap-3">
+            <MailOpen className="size-6 shrink-0 text-primary" aria-hidden="true" />
+            <h2 className="text-lg font-semibold">Check your email</h2>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            We sent a confirmation link to <span className="font-medium text-foreground">{pendingEmail}</span>. Open it to finish setting up your
+            workspace. The link works once and expires in a day.
+          </p>
+          <ResendVerification email={pendingEmail} />
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>

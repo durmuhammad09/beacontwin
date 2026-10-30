@@ -30,6 +30,8 @@ describe("safeBackendPath", () => {
     [["billing", "webhooks", "stripe"]],
     [["scim", "v2", "Users"]],
     [["portal", "me"]],
+    [["auth", "verify-email"]],
+    [["auth", "resend-verification"]],
     [["metrics"]],
     [["v1", "products"]],
     [["openapi.json"]],

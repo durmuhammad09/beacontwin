@@ -68,6 +68,21 @@ class TokenResponse(BaseModel):
     user: UserResponse
 
 
+class VerificationPending(BaseModel):
+    """3.12: sign-up (and resend) answer while the email address is unconfirmed: no tokens."""
+
+    verification_required: bool = True
+    email: str
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(..., min_length=20, max_length=200)
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
+
+
 class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(..., max_length=128)

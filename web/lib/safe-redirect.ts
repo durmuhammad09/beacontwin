@@ -5,6 +5,6 @@ export const APP_HOME = "/overview";
 export function safeNext(value: string | null | undefined): string {
   if (!value) return APP_HOME;
   if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\") || /[\u0000-\u001f]/.test(value)) return APP_HOME;
-  if (value === "/" || value.startsWith("/login") || value.startsWith("/signup") || value.startsWith("/sso/callback") || value.startsWith("/api/")) return APP_HOME;
+  if (value === "/" || value.startsWith("/login") || value.startsWith("/signup") || value.startsWith("/sso/callback") || value.startsWith("/verify-email") || value.startsWith("/api/")) return APP_HOME;
   return value;
 }

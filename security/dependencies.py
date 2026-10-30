@@ -70,6 +70,10 @@ def get_current_user(
     if token_version(payload) != (user.token_version or 0):
         raise _unauthorized("Invalid or expired authentication token")
 
+    # 3.12: no sign-in path gives an unverified user a token; refused here too, so a future path cannot slip one through.
+    if user.email_verified_at is None:
+        raise _unauthorized("Invalid or expired authentication token")
+
     company = db.get(Company, user.company_id)
 
     if company is None or not company.is_active:

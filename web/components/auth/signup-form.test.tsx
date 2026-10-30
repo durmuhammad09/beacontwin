@@ -54,6 +54,19 @@ describe("SignupForm", () => {
     expect(authRequest).toHaveBeenCalledWith("/register", { company_name: "Acme Parts", email: "owner@acme.example", password: GOOD_PW });
   });
 
+  it("shows 'Check your email' instead of opening the app when the address must be confirmed", async () => {
+    authRequest.mockResolvedValueOnce({ verification_required: true, email: "owner@acme.example" }).mockResolvedValueOnce({ verification_required: true });
+    const user = await fill();
+    await user.click(screen.getByRole("button", { name: /Create my workspace/ }));
+    expect(await screen.findByText("Check your email")).toBeInTheDocument();
+    expect(screen.getByText("owner@acme.example")).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /Resend email/ }));
+    await waitFor(() => expect(authRequest).toHaveBeenLastCalledWith("/resend-verification", { email: "owner@acme.example" }));
+    expect(await screen.findByText(/a new link is on its way/)).toBeInTheDocument();
+  });
+
   it("keeps the button off until the password meets the rule", async () => {
     await fill("short");
     expect(screen.getByRole("button", { name: /Create my workspace/ })).toBeDisabled();
