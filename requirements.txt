@@ -36,7 +36,7 @@ numpy>=1.26
 ollama>=0.3
 
 # Dashboard
-streamlit>=1.66     # 1.66 is the first release that accepts the fixed Pillow below
+streamlit>=1.66.1     # 1.66 is the first release that accepts the fixed Pillow below
 pillow>=13.0.0      # security floor (installed with streamlit / matplotlib)
 pandas>=2.2
 plotly>=5.22
