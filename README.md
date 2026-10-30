@@ -1999,7 +1999,7 @@ against a **scratch database** with demo data, never production:
 
 ```powershell
 # 1. API on a scratch database with the demo company (seed_demo.py prints the sign-in)
-$env:DATABASE_URL = "postgresql://user:pass@localhost:5432/scdt_e2e"   # an empty scratch database
+$env:DATABASE_URL = "postgresql://user:pass@localhost:5432/scdt_e2e"   # an empty scratch database  # pragma: allowlist secret
 py -m alembic upgrade head
 py scripts/seed_demo.py --password "<a demo password>"
 $env:RATE_LIMIT_ENABLED = "false"; py -m uvicorn main:app --port 8011
@@ -2151,7 +2151,7 @@ as code (AWS): [infra/terraform](infra/terraform/README.md). No migration, no ne
 
 ```powershell
 py scripts\restore_db.py verify backups\backup_X.scdtbk                 # validates file + key, prints row counts
-py scripts\restore_db.py restore backups\backup_X.scdtbk --target-url postgresql://user:pw@host/newdb --upgrade-head
+py scripts\restore_db.py restore backups\backup_X.scdtbk --target-url postgresql://user:pw@host/newdb --upgrade-head  # pragma: allowlist secret
 py scripts\restore_test.py --source-url <sample db> --target-url <empty db>   # the CI restore test
 ```
 

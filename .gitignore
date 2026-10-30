@@ -11,6 +11,8 @@ backups/
 *.scdtbk
 *.partial
 *.jsonl
+# ...except the Shopify bulk-export test fixtures (JSON Lines by design, no data)
+!tests/fixtures/**/*.jsonl
 
 # Runtime output
 logs/
@@ -35,7 +37,7 @@ venv/
 archive/
 
 # Downloaded public datasets and generated demo files (rebuild with scripts/demo_data/)
-demo_data/
+/demo_data/
 
 # Editors
 .idea/

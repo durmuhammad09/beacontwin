@@ -1,0 +1,10 @@
+{"id":"gid://shopify/InventoryItem/101","sku":"TSHIRT-S","tracked":true}
+{"id":"gid://shopify/InventoryLevel/1?inventory_item_id=101","__parentId":"gid://shopify/InventoryItem/101","location":{"id":"gid://shopify/Location/1"},"quantities":[{"name":"available","quantity":50}]}
+{"id":"gid://shopify/InventoryLevel/2?inventory_item_id=101","__parentId":"gid://shopify/InventoryItem/101","location":{"id":"gid://shopify/Location/2"},"quantities":[{"name":"available","quantity":10}]}
+{"id":"gid://shopify/InventoryItem/102","sku":"TSHIRT-M","tracked":true}
+{"id":"gid://shopify/InventoryLevel/3?inventory_item_id=102","__parentId":"gid://shopify/InventoryItem/102","location":{"id":"gid://shopify/Location/1"},"quantities":[{"name":"available","quantity":-3}]}
+{"id":"gid://shopify/InventoryItem/103","sku":null,"tracked":true}
+{"id":"gid://shopify/InventoryLevel/4?inventory_item_id=103","__parentId":"gid://shopify/InventoryItem/103","location":{"id":"gid://shopify/Location/1"},"quantities":[{"name":"available","quantity":7}]}
+{"id":"gid://shopify/InventoryItem/104","sku":"MUG-1","tracked":false}
+{"id":"gid://shopify/InventoryLevel/5?inventory_item_id=104","__parentId":"gid://shopify/InventoryItem/104","location":{"id":"gid://shopify/Location/1"},"quantities":[{"name":"available","quantity":99}]}
+{"id":"gid://shopify/InventoryLevel/6?inventory_item_id=101","__parentId":"gid://shopify/InventoryItem/101","location":{"id":"gid://shopify/Location/1"},"quantities":[{"name":"on_hand","quantity":5}]}

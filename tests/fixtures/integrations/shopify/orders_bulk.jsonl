@@ -1,0 +1,15 @@
+{"id":"gid://shopify/Order/1001","createdAt":"@D2@T10:00:00Z","processedAt":"@D2@T10:00:05Z","updatedAt":"@D2@T11:00:00Z","cancelledAt":null,"test":false}
+{"id":"gid://shopify/LineItem/1","__parentId":"gid://shopify/Order/1001","sku":"TSHIRT-S","quantity":3,"currentQuantity":3,"refundableQuantity":3,"variant":{"id":"gid://shopify/ProductVariant/0","inventoryItem":{"id":"gid://shopify/InventoryItem/101"}}}
+{"id":"gid://shopify/LineItem/2","__parentId":"gid://shopify/Order/1001","sku":"TSHIRT-M","quantity":2,"currentQuantity":2,"refundableQuantity":2,"variant":{"id":"gid://shopify/ProductVariant/0","inventoryItem":{"id":"gid://shopify/InventoryItem/102"}}}
+{"id":"gid://shopify/Order/1002","createdAt":"@D2@T10:00:00Z","processedAt":"@D2@T10:00:05Z","updatedAt":"@D2@T11:00:00Z","cancelledAt":null,"test":false}
+{"id":"gid://shopify/LineItem/3","__parentId":"gid://shopify/Order/1002","sku":"TSHIRT-S","quantity":2,"currentQuantity":2,"refundableQuantity":1,"variant":{"id":"gid://shopify/ProductVariant/0","inventoryItem":{"id":"gid://shopify/InventoryItem/101"}}}
+{"id":"gid://shopify/Order/1003","createdAt":"@D2@T10:00:00Z","processedAt":"@D2@T10:00:05Z","updatedAt":"@D2@T11:00:00Z","cancelledAt":"@D2@T12:00:00Z","test":false}
+{"id":"gid://shopify/LineItem/4","__parentId":"gid://shopify/Order/1003","sku":"TSHIRT-S","quantity":5,"currentQuantity":5,"refundableQuantity":0,"variant":{"id":"gid://shopify/ProductVariant/0","inventoryItem":{"id":"gid://shopify/InventoryItem/101"}}}
+{"id":"gid://shopify/Order/1004","createdAt":"@D1@T10:00:00Z","processedAt":"@D1@T10:00:05Z","updatedAt":"@D1@T11:00:00Z","cancelledAt":null,"test":false}
+{"id":"gid://shopify/LineItem/5","__parentId":"gid://shopify/Order/1004","sku":"MUG-1","quantity":4,"currentQuantity":4,"refundableQuantity":4,"variant":{"id":"gid://shopify/ProductVariant/0","inventoryItem":{"id":"gid://shopify/InventoryItem/104"}}}
+{"id":"gid://shopify/LineItem/6","__parentId":"gid://shopify/Order/1004","sku":"custom","quantity":1,"currentQuantity":1,"refundableQuantity":1,"variant":null}
+{"id":"gid://shopify/LineItem/7","__parentId":"gid://shopify/Order/1004","sku":null,"quantity":1,"currentQuantity":1,"refundableQuantity":1,"variant":{"id":"gid://shopify/ProductVariant/0","inventoryItem":{"id":"gid://shopify/InventoryItem/104"}}}
+{"id":"gid://shopify/Order/1005","createdAt":"@D1@T10:00:00Z","processedAt":"@D1@T10:00:05Z","updatedAt":"@D1@T11:00:00Z","cancelledAt":null,"test":true}
+{"id":"gid://shopify/LineItem/8","__parentId":"gid://shopify/Order/1005","sku":"MUG-1","quantity":100,"currentQuantity":100,"refundableQuantity":100,"variant":{"id":"gid://shopify/ProductVariant/0","inventoryItem":{"id":"gid://shopify/InventoryItem/104"}}}
+{"id":"gid://shopify/Order/1007","createdAt":"@D1@T10:00:00Z","processedAt":"@D1@T10:00:05Z","updatedAt":"@D1@T11:00:00Z","cancelledAt":"@D1@T12:00:00Z","test":false}
+{"id":"gid://shopify/LineItem/9","__parentId":"gid://shopify/Order/1007","sku":"TSHIRT-M","quantity":9,"currentQuantity":9,"refundableQuantity":0,"variant":{"id":"gid://shopify/ProductVariant/0","inventoryItem":{"id":"gid://shopify/InventoryItem/102"}}}

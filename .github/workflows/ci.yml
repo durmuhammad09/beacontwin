@@ -145,7 +145,7 @@ jobs:
         run: docker build -t scdt:ci .
 
       - name: Trivy (OS packages and Python libraries)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0, pinned by commit
         with:
           image-ref: scdt:ci
           format: table
@@ -157,7 +157,7 @@ jobs:
       # Informational until the Terraform has been validated and its findings triaged (an internet-facing load
       # balancer is intended); change exit-code to "1" to enforce.
       - name: Trivy (Terraform misconfigurations)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0, pinned by commit
         with:
           scan-type: config
           scan-ref: infra/terraform
