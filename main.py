@@ -92,7 +92,7 @@ from security.middleware import (  # noqa: E402
 )
 
 
-VERSION = "3.11.0"
+VERSION = "3.12.0"
 
 # Money and quantities are Decimal. Response models already send them as
 # exact strings ("1234.5000"); reports return plain dicts, which FastAPI's

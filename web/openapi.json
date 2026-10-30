@@ -13701,7 +13701,7 @@
   "info": {
     "description": "Multi-tenant supply chain risk, forecasting and simulation API",
     "title": "Supply Chain Digital Twin API",
-    "version": "3.11.0"
+    "version": "3.12.0"
   },
   "openapi": "3.1.0",
   "paths": {
