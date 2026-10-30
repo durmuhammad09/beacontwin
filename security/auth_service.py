@@ -8,6 +8,7 @@ Handles:
 - Company user management
 """
 
+from datetime import timedelta
 from typing import Optional
 
 from sqlalchemy.exc import IntegrityError
@@ -23,7 +24,9 @@ from security.jwt import (
     create_access_token,
     create_refresh_token,
     decode_token,
+    token_version,
 )
+from security.throttle import lock_minutes
 from security.password import (
     burn_verification_time,
     hash_password,
@@ -99,6 +102,7 @@ def register_user(db: Session, company_name: str, email: str, password: str) -> 
 # LOGIN
 # ============================================================
 
+# Per-account throttling (3.12, security/throttle.py): the per-IP limit alone can be spread over many addresses.
 def authenticate_user(db: Session, email: str, password: str) -> Optional[User]:
     email = email.strip().lower()
 
@@ -109,8 +113,21 @@ def authenticate_user(db: Session, email: str, password: str) -> Optional[User]:
         burn_verification_time(password)
         return None
 
-    if not verify_password(password, user.password_hash):
+    now = utcnow()
+
+    if user.locked_until is not None and user.locked_until > now:
+        burn_verification_time(password)
         return None
+
+    if not verify_password(password, user.password_hash):
+        user.failed_login_count = (user.failed_login_count or 0) + 1
+        minutes = lock_minutes(user.failed_login_count)
+        user.locked_until = now + timedelta(minutes=minutes) if minutes else None
+        db.commit()
+        return None
+
+    user.failed_login_count = 0
+    user.locked_until = None
 
     if not user.is_active:
         return None
@@ -132,8 +149,9 @@ def issue_tokens(db: Session, user: User) -> dict:
     # region's company, or a company pending deletion (owners excepted): 403.
     privacy.check_sign_in(db, user)
 
-    access_token = create_access_token(user.id, user.company_id, user.role)
-    refresh_token, jti, expires_at = create_refresh_token(user.id, user.company_id)
+    version = user.token_version or 0
+    access_token = create_access_token(user.id, user.company_id, user.role, version)
+    refresh_token, jti, expires_at = create_refresh_token(user.id, user.company_id, version)
 
     db.add(
         RefreshToken(
@@ -182,17 +200,20 @@ def rotate_refresh_token(db: Session, token: str) -> dict:
 
     payload, record = _load_refresh(db, token)
 
-    if record.revoked_at is not None:
+    def reuse_detected() -> TokenError:
         (
             db.query(RefreshToken)
             .filter(
                 RefreshToken.user_id == record.user_id,
                 RefreshToken.revoked_at.is_(None),
             )
-            .update({RefreshToken.revoked_at: utcnow()})
+            .update({RefreshToken.revoked_at: utcnow()}, synchronize_session=False)
         )
         db.commit()
-        raise TokenError("Refresh token reuse detected; all sessions revoked")
+        return TokenError("Refresh token reuse detected; all sessions revoked")
+
+    if record.revoked_at is not None:
+        raise reuse_detected()
 
     user = db.get(User, record.user_id)
 
@@ -200,6 +221,7 @@ def rotate_refresh_token(db: Session, token: str) -> dict:
         user is None
         or not user.is_active
         or int(payload["company_id"]) != user.company_id
+        or token_version(payload) != (user.token_version or 0)
     ):
         raise TokenError("User is no longer allowed to sign in")
 
@@ -208,7 +230,18 @@ def rotate_refresh_token(db: Session, token: str) -> dict:
     if company is None or not company.is_active:
         raise TokenError("Company is inactive")
 
-    record.revoked_at = utcnow()
+    # Claim the token atomically: of two concurrent refreshes with the same token only one
+    # can flip revoked_at from NULL; the other is treated as reuse.
+    claimed = (
+        db.query(RefreshToken)
+        .filter(RefreshToken.id == record.id, RefreshToken.revoked_at.is_(None))
+        .update({RefreshToken.revoked_at: utcnow()}, synchronize_session=False)
+    )
+
+    if claimed != 1:
+        db.rollback()
+        raise reuse_detected()
+
     db.commit()
 
     return issue_tokens(db, user)
@@ -225,12 +258,27 @@ def revoke_refresh_token(db: Session, token: str, user_id: int) -> None:
         db.commit()
 
 
-def revoke_all_sessions(db: Session, user_id: int) -> None:
+def revoke_all_sessions(db: Session, user_id: int, end_access_tokens: bool = True) -> None:
+    """
+    Ends every session of the user: refresh tokens are revoked and (by default) the token version is
+    bumped, so access tokens issued before stop working at once instead of when they expire.
+
+    end_access_tokens=False keeps current access tokens until they expire (at most
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES): used when MFA is turned on, so the caller can still read the
+    recovery codes they were just given.
+    """
+
     (
         db.query(RefreshToken)
         .filter(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
         .update({RefreshToken.revoked_at: utcnow()})
     )
+
+    if end_access_tokens:
+        db.query(User).filter(User.id == user_id).update(
+            {User.token_version: User.token_version + 1}, synchronize_session=False,
+        )
+
     db.commit()
 
 

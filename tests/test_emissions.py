@@ -677,3 +677,19 @@ def test_assistant_names_the_biggest_emission_sources(client, world):
     assert result["intent"] == "emissions"
     assert "estimate" in result["response"].lower()
     assert "Alpha Metals" in json.dumps(result["results"], default=str)
+
+
+def test_default_window_ends_on_the_utc_date_purchase_orders_use(monkeypatch):
+    """3.12: orders are dated in UTC, so the default window ends on the UTC date (not the server's local date)."""
+
+    from datetime import datetime
+
+    from core import po_workflow
+
+    monkeypatch.setattr(emissions, "utcnow", lambda: datetime(2026, 10, 30, 0, 30))
+    monkeypatch.setattr(po_workflow, "utcnow", lambda: datetime(2026, 10, 30, 0, 30))
+
+    start, end = emissions._check_window(None, None)
+
+    assert end == po_workflow._today() == date(2026, 10, 30)
+    assert start == date(2025, 10, 31)

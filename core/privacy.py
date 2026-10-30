@@ -367,6 +367,11 @@ def _csv_value(value):
     if isinstance(value, (dict, list)):
         return json.dumps(value, default=str, separators=(",", ":"))
 
+    # Text a spreadsheet would run as a formula (synced or typed by other users) is neutralised,
+    # the same rule as the ledger and emissions CSVs (core.emissions.csv_cell).
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+
     return _json_value(value)
 
 

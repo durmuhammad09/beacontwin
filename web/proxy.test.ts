@@ -11,18 +11,26 @@ describe("route guard", () => {
     expect(res.headers.get("location")).toBe("https://web.test/login?next=%2Finventory-risk");
   });
 
-  it("does not add ?next for the home page", () => {
-    expect(call("/").headers.get("location")).toBe("https://web.test/login");
+  it("does not add ?next for the app home", () => {
+    expect(call("/overview").headers.get("location")).toBe("https://web.test/login");
   });
 
   it("lets signed-in users in and bounces them off /login", () => {
     expect(call("/forecast", "scdt_rt=abc").headers.get("location")).toBeNull();
-    expect(call("/login", "scdt_at=abc").headers.get("location")).toBe("https://web.test/");
+    expect(call("/login", "scdt_at=abc").headers.get("location")).toBe("https://web.test/overview");
+    expect(call("/login?next=%2Fforecast", "scdt_at=abc").headers.get("location")).toBe("https://web.test/forecast");
   });
 
-  it("treats the login page and SSO callback as public", () => {
+  it("treats the home page, login, sign-up and SSO callback as public", () => {
+    expect(call("/").headers.get("location")).toBeNull();
     expect(call("/login").headers.get("location")).toBeNull();
+    expect(call("/signup").headers.get("location")).toBeNull();
     expect(call("/sso/callback?code=x").headers.get("location")).toBeNull();
+  });
+
+  it("sends signed-in users from the home page and sign-up straight into the app", () => {
+    expect(call("/", "scdt_at=abc").headers.get("location")).toBe("https://web.test/overview");
+    expect(call("/signup", "scdt_rt=abc").headers.get("location")).toBe("https://web.test/overview");
   });
 
   it("routes the API's SSO redirect (/?sso_code=...) to the callback, and errors to /login", () => {
@@ -31,7 +39,18 @@ describe("route guard", () => {
     expect(call("/?sso_error=idp_error").headers.get("location")).toBe("https://web.test/login?sso_error=idp_error");
   });
 
+  it("gives every page response a CSP with a fresh script nonce, also passed to the renderer", () => {
+    const a = call("/forecast", "scdt_at=abc");
+    const b = call("/forecast", "scdt_at=abc");
+    const csp = a.headers.get("content-security-policy")!;
+    const nonce = /'nonce-([^']+)'/.exec(csp)![1]!;
+    expect(csp).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
+    expect(csp.split("; ").find((d) => d.startsWith("script-src"))).not.toContain("unsafe-inline");
+    expect(b.headers.get("content-security-policy")).not.toContain(nonce);
+    expect(a.headers.get("x-middleware-request-x-nonce")).toBe(nonce);
+  });
+
   it("never redirects to an off-site ?next", () => {
-    expect(call("/login?next=https://evil.example", "scdt_at=abc").headers.get("location")).toBe("https://web.test/");
+    expect(call("/login?next=https://evil.example", "scdt_at=abc").headers.get("location")).toBe("https://web.test/overview");
   });
 });

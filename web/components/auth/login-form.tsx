@@ -113,13 +113,13 @@ export function LoginForm() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{step === "password" ? "Sign in" : "Two-step verification"}</CardTitle>
-        <CardDescription>
-          {step === "password" ? "Use your work email and password." : useRecovery ? "Enter one of your recovery codes." : "Enter the 6-digit code from your authenticator app."}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+      {step === "mfa" && (
+        <CardHeader className="p-6 pb-2">
+          <CardTitle>Two-step verification</CardTitle>
+          <CardDescription>{useRecovery ? "Enter one of your recovery codes." : "Enter the 6-digit code from your authenticator app."}</CardDescription>
+        </CardHeader>
+      )}
+      <CardContent className={step === "mfa" ? "p-6 pt-2" : "p-6"}>
         {params.get("changed") && !error && (
           <Alert variant="success" className="mb-4">
             <AlertDescription className="mt-0">Your password was changed. Please sign in again.</AlertDescription>
@@ -141,14 +141,14 @@ export function LoginForm() {
               <Label htmlFor={passwordId}>Password</Label>
               <Input id={passwordId} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!error} />
             </div>
-            <Button type="submit" className="w-full" disabled={busy || !email || !password}>
+            <Button type="submit" size="lg" className="w-full" disabled={busy || !email || !password}>
               <LogIn aria-hidden="true" />
               {busy ? "Signing in..." : "Sign in"}
             </Button>
             <div className="relative py-1 text-center text-xs text-muted-foreground" role="separator">
               <span className="bg-card px-2">or</span>
             </div>
-            <Button type="button" variant="outline" className="w-full" onClick={startSso} disabled={busy}>
+            <Button type="button" variant="outline" size="lg" className="w-full" onClick={startSso} disabled={busy}>
               <KeyRound aria-hidden="true" />
               Sign in with SSO
             </Button>

@@ -4,15 +4,18 @@
 // Refresh rotation: the API revokes a refresh token when it is used, and revokes EVERY session of the user if
 // a revoked token is presented again. So parallel requests that all find the access token expired must share ONE
 // refresh call (single flight), and requests that were already in flight with the old cookie get the same result.
+import { createHash } from "node:crypto";
 import {
   ACCESS_COOKIE,
   MFA_COOKIE,
   REFRESH_COOKIE,
   SSO_VERIFIER_COOKIE,
   apiBaseUrl,
+  clientIpSecret,
   cookieSettings,
   type CookieSettings,
 } from "./config";
+import { clientIpHeaders } from "./client-ip";
 
 export interface CookieOptions {
   httpOnly: boolean;
@@ -92,9 +95,16 @@ export function clearStepCookie(
 
 // ---------- refresh (single flight) ----------
 
-const GRACE_MS = 30_000;
+// The grace cache is short and bound to the browser session: a result is shared only with requests carrying the same
+// refresh token AND the same access cookie, so someone holding just a stolen, already-rotated refresh token cannot
+// collect the new pair from it (the API's reuse detection then revokes every session instead).
+export const GRACE_MS = 5_000;
 const inflight = new Map<string, Promise<RefreshResult>>();
 const recent = new Map<string, { at: number; result: RefreshResult }>();
+
+function cacheKey(refreshToken: string, binding: string | undefined): string {
+  return createHash("sha256").update(refreshToken).update("\u0000").update(binding ?? "").digest("base64url");
+}
 
 /** For tests. */
 export function resetRefreshState(): void {
@@ -107,7 +117,7 @@ async function callRefresh(refreshToken: string, ip?: string): Promise<RefreshRe
   try {
     response = await fetch(`${apiBaseUrl()}/auth/refresh`, {
       method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json", ...(ip ? { "x-forwarded-for": ip } : {}) },
+      headers: { "content-type": "application/json", accept: "application/json", ...clientIpHeaders(ip, clientIpSecret()) },
       body: JSON.stringify({ refresh_token: refreshToken }),
       cache: "no-store",
       redirect: "manual",
@@ -133,27 +143,29 @@ async function callRefresh(refreshToken: string, ip?: string): Promise<RefreshRe
   }
 }
 
-export function refreshOnce(refreshToken: string, ip?: string, now = Date.now()): Promise<RefreshResult> {
+/** `binding`: the request's access cookie (absent when it has expired). Only requests of the same session share a result. */
+export function refreshOnce(refreshToken: string, ip?: string, now = Date.now(), binding?: string): Promise<RefreshResult> {
   for (const [key, entry] of recent) {
     if (now - entry.at > GRACE_MS) recent.delete(key);
   }
 
-  const cached = recent.get(refreshToken);
+  const key = cacheKey(refreshToken, binding);
+  const cached = recent.get(key);
   if (cached) return Promise.resolve(cached.result);
 
-  const running = inflight.get(refreshToken);
+  const running = inflight.get(key);
   if (running) return running;
 
   const promise = callRefresh(refreshToken, ip)
     .then((result) => {
-      if (result.ok) recent.set(refreshToken, { at: Date.now(), result });
+      if (result.ok) recent.set(key, { at: Date.now(), result });
       return result;
     })
     .finally(() => {
-      inflight.delete(refreshToken);
+      inflight.delete(key);
     });
 
-  inflight.set(refreshToken, promise);
+  inflight.set(key, promise);
   return promise;
 }
 
@@ -183,8 +195,8 @@ async function send(request: ApiRequest, accessToken: string, refreshToken: stri
   const headers = new Headers(request.headers);
   headers.set("authorization", `Bearer ${accessToken}`);
   headers.delete("cookie");
-  headers.delete("x-forwarded-for");
-  if (request.clientIp) headers.set("x-forwarded-for", request.clientIp);
+  for (const name of ["x-forwarded-for", "x-scdt-client-ip", "x-scdt-client-ip-secret"]) headers.delete(name);
+  for (const [name, value] of Object.entries(clientIpHeaders(request.clientIp, clientIpSecret()))) headers.set(name, value);
 
   return fetch(`${apiBaseUrl()}/${request.path}${request.search ?? ""}`, {
     method: request.method,
@@ -203,6 +215,7 @@ async function send(request: ApiRequest, accessToken: string, refreshToken: stri
 export async function authedFetch(jar: CookieJar, request: ApiRequest): Promise<AuthedResult> {
   const settings = cookieSettings();
   let access = jar.get(ACCESS_COOKIE);
+  const sessionBinding = access;
   let currentRefresh = jar.get(REFRESH_COOKIE);
   let refreshed = false;
 
@@ -213,7 +226,7 @@ export async function authedFetch(jar: CookieJar, request: ApiRequest): Promise<
       clearSession(jar, settings);
       return "unauthenticated";
     }
-    const result = await refreshOnce(refreshToken, request.clientIp);
+    const result = await refreshOnce(refreshToken, request.clientIp, Date.now(), sessionBinding);
     if (!result.ok) {
       if (result.reason === "invalid") {
         clearSession(jar, settings);

@@ -251,9 +251,18 @@ class User(Base):
     # The identity provider's id for this user (SCIM externalId).
     scim_external_id = Column(String(255), nullable=True)
 
+    # Session security (3.12, migration 0026; see security/auth_service.py). token_version is in every token and
+    # bumped when all sessions are revoked, which ends every token issued before. failed_login_count / locked_until:
+    # consecutive wrong passwords and the growing delay after 5 of them.
+    token_version = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    failed_login_count = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    locked_until = Column(DateTime, nullable=True)
+
     __table_args__ = (
         # Target of the SCIM group members' composite tenant key.
         UniqueConstraint("company_id", "id", name="uq_users_company_id"),
+        CheckConstraint("token_version >= 0", name="ck_users_token_version"),
+        CheckConstraint("failed_login_count >= 0", name="ck_users_failed_login_count"),
     )
 
     @property

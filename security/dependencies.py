@@ -10,7 +10,7 @@ from core.errors import PaymentRequiredError
 from database.models import Company, User
 from database.session import get_db
 from observability.logs import bind as log_bind
-from security.jwt import TokenError, decode_access_token
+from security.jwt import TokenError, decode_access_token, token_version
 from security.middleware import api_key_within_limit
 
 
@@ -64,6 +64,10 @@ def get_current_user(
         raise _unauthorized("Invalid or expired authentication token")
 
     if user.company_id != token_company_id:
+        raise _unauthorized("Invalid or expired authentication token")
+
+    # 3.12: all sessions were revoked after this token was issued (password change, MFA, deactivation...).
+    if token_version(payload) != (user.token_version or 0):
         raise _unauthorized("Invalid or expired authentication token")
 
     company = db.get(Company, user.company_id)

@@ -91,8 +91,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <a href="#main" className="sr-only z-[100] rounded bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-2 focus:top-2">
         Skip to main content
       </a>
-      <div className="flex min-h-screen">
-        <aside className="hidden w-60 shrink-0 flex-col border-r bg-sidebar lg:flex">
+      <div className="flex min-h-screen bg-background">
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-sidebar lg:flex">
           <Brand />
           <Suspense fallback={null}>
             <SidebarNav role={user.role} />
@@ -100,12 +100,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-14 items-center gap-2 border-b px-4 lg:px-6">
+          <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-card/90 px-4 backdrop-blur lg:px-8">
             <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open navigation menu">
               <Menu aria-hidden="true" />
             </Button>
-            <p className="truncate text-sm font-semibold lg:hidden">{item?.label ?? "Supply Chain"}</p>
-            <div className="ml-auto flex items-center gap-1">
+            <p className="truncate text-sm font-semibold text-muted-foreground">
+              <span className="hidden lg:inline">{item?.group ? `${item.group} / ` : ""}</span>
+              <span className="text-foreground">{item?.label ?? "BeaconTwin"}</span>
+            </p>
+            <div className="ml-auto flex items-center gap-1.5">
               <ThemeToggle />
               <UserMenu onLogout={logout} busy={signingOut} />
             </div>
@@ -117,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <GlobalFilters item={item} />
           </Suspense>
 
-          <main id="main" tabIndex={-1} className="flex-1 p-4 outline-none lg:p-6">
+          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1400px] flex-1 p-4 outline-none sm:p-6 lg:p-8">
             <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
           </main>
         </div>

@@ -429,8 +429,8 @@ def test_callback_exchanges_the_code_stores_the_token_and_redirects_without_it(c
     # The six webhook topics were subscribed to our endpoint.
     subscribed = [json.loads(c[5])["variables"] for c in shop.fake.calls if c[2] == GRAPHQL and b"webhookSubscriptionCreate" in c[5]]
     assert len(subscribed) == 6 and {s["sub"]["uri"] for s in subscribed} == {f"{APP_URL}/shopify/webhooks"}
-    # (httpx, the test client, logs its own request URLs; the server code must not log secrets itself)
-    ours = "\n".join(r.getMessage() for r in caplog.records if r.name != "httpx")
+    # (the test client's HTTP library, httpx or httpx2, logs its own request URLs; the server code must not log secrets itself)
+    ours = "\n".join(r.getMessage() for r in caplog.records if r.name not in {"httpx", "httpx2"})
     assert "shpat_" not in ours and "shprt_" not in ours and "one-time-code" not in ours and SECRET not in ours
 
     with SessionLocal() as db:
@@ -1014,7 +1014,7 @@ def test_order_events_for_a_broken_connection_do_not_fail_the_webhook(client, sy
 def test_app_uninstalled_wipes_the_token_and_disconnects(client, synced, caplog):
     integration_id = synced.integration["id"]
     assert decrypted(integration_id)["access_token"] == TOKEN
-    response = webhook(client, "app/uninstalled", {"id": 1, "domain": SHOP}, webhook_id="wh-un-1")
+    response = webhook(client, "app/uninstalled", {"id": 1, "domain": SHOP, "myshopify_domain": SHOP}, webhook_id="wh-un-1")
     assert response.json()["outcome"] == "disconnected"
 
     with SessionLocal() as db:
@@ -1038,12 +1038,25 @@ def test_gdpr_compliance_webhooks_are_acknowledged(client, synced):
         assert webhook(client, topic, body=body, webhook_id=f"gdpr-{topic}").json()["outcome"] == "acknowledged"
         assert webhook(client, topic, body=body, secret="wrong").status_code == 401
         # A shop we do not know is acknowledged too (there is nothing to erase, and Shopify must not retry).
-        assert webhook(client, topic, body=body, shop_domain=OTHER_SHOP).status_code == 200
+        other = json.dumps({"shop_domain": OTHER_SHOP, "customer": {"id": 1}}).encode()
+        assert webhook(client, topic, body=other, shop_domain=OTHER_SHOP).status_code == 200
 
     # shop/redact makes sure the token is gone.
     with SessionLocal() as db:
         assert db.get(Integration, synced.integration["id"]).credentials_encrypted is None
         assert db.query(Product).filter(Product.source.isnot(None)).count() == 3
+
+
+def test_destructive_webhooks_must_name_the_same_shop_in_the_signed_body(client, synced):
+    """The shop header is not signed: a replayed signed body pointed at another shop's header is refused."""
+
+    replayed = json.dumps({"shop_domain": OTHER_SHOP}).encode()
+    assert webhook(client, "shop/redact", body=replayed, webhook_id="gdpr-x").json()["outcome"] == "shop_mismatch"
+    assert webhook(client, "shop/redact", body=b"{}", webhook_id="gdpr-y").status_code == 400
+    assert webhook(client, "app/uninstalled", {"id": 1, "myshopify_domain": OTHER_SHOP}, webhook_id="un-x").status_code == 400
+
+    with SessionLocal() as db:  # nothing was disconnected
+        assert db.get(Integration, synced.integration["id"]).credentials_encrypted is not None
 
 
 def test_a_paused_integration_ignores_data_webhooks_without_remembering_them(client, synced):

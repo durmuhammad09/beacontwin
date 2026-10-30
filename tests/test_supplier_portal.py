@@ -167,6 +167,28 @@ def test_login_lockout_and_refresh_rotation(client, world):
     assert client.get("/portal/me", headers=bearer(rotated.json())).status_code == 401
 
 
+def test_portal_lock_is_a_growing_delay_that_tries_cannot_extend(client, world):
+    """Knowing a contact's email must not be enough to keep them locked out indefinitely."""
+
+    email = "rep@fast.example.com"
+
+    for _ in range(5):
+        client.post("/portal/auth/login", json={"email": email, "password": "Wrong-pass-1"})
+
+    with SessionLocal() as db:
+        contact = db.query(SupplierContact).filter(SupplierContact.email == email).one()
+        first_lock, failures = contact.locked_until, contact.failed_logins
+
+    assert failures == 5 and first_lock is not None and first_lock <= utcnow() + timedelta(minutes=1, seconds=5)
+
+    for _ in range(10):  # an attacker keeps trying during the lock
+        client.post("/portal/auth/login", json={"email": email, "password": "Wrong-pass-1"})
+
+    with SessionLocal() as db:
+        contact = db.query(SupplierContact).filter(SupplierContact.email == email).one()
+        assert contact.locked_until == first_lock and contact.failed_logins == 5
+
+
 def test_same_email_at_two_customers_chooses_the_account(client, world, company_b):
     _, token = invite(client, company_b, world["b"]["fast"]["id"], "rep@fast.example.com")
     accept(client, token)

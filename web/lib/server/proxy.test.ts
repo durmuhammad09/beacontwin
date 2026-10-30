@@ -49,8 +49,20 @@ describe("handleProxy", () => {
     await handleProxy(req("GET", "suppliers", { headers }), ["suppliers"], signedIn(), options);
     expect(new Headers(fetchMock.mock.calls[0]![1].headers).get("x-forwarded-for")).toBeNull();
 
+    // Read from the right: our proxy appended 10.0.0.1 (one hop); with two hops the entry before it is the client.
     await handleProxy(req("GET", "suppliers", { headers }), ["suppliers"], signedIn(), { ...options, trustProxy: true });
-    expect(new Headers(fetchMock.mock.calls[1]![1].headers).get("x-forwarded-for")).toBe("203.0.113.9");
+    expect(new Headers(fetchMock.mock.calls[1]![1].headers).get("x-forwarded-for")).toBe("10.0.0.1");
+    await handleProxy(req("GET", "suppliers", { headers }), ["suppliers"], signedIn(), { ...options, trustProxy: true, proxyHops: 2 });
+    expect(new Headers(fetchMock.mock.calls[2]![1].headers).get("x-forwarded-for")).toBe("203.0.113.9");
+  });
+
+  it("never lets a browser name the client address or pass the shared secret", async () => {
+    fetchMock.mockResolvedValue(jsonResponse([]));
+    const headers = { "x-scdt-client-ip": "1.2.3.4", "x-scdt-client-ip-secret": "guess".repeat(10) };
+    await handleProxy(req("GET", "suppliers", { headers }), ["suppliers"], signedIn(), options);
+    const sent = new Headers(fetchMock.mock.calls[0]![1].headers);
+    expect(sent.get("x-scdt-client-ip")).toBeNull();
+    expect(sent.get("x-scdt-client-ip-secret")).toBeNull();
   });
 
   it("never sends the refresh token to a data route", async () => {

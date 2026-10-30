@@ -7,8 +7,9 @@ Security model
     * Invitation: an ADMIN invites an email for a supplier. A 256-bit random token is emailed (link to
       SUPPLIER_PORTAL_URL); only its SHA-256 is stored. It expires after SUPPLIER_INVITE_DAYS, works once,
       and a resend replaces it. Accepting sets the password (Argon2, the users' password rules).
-    * Sign-in: POST /portal/auth/login. After LOCKOUT_FAILURES consecutive failures the account is locked
-      for LOCKOUT_MINUTES (the answer stays the generic 401, so it reveals nothing). The same email may be a
+    * Sign-in: POST /portal/auth/login. After 5 consecutive failures sign-in is refused for 1, 2, 4, 8 and
+      then at most 15 minutes (security/throttle.py; tries while refused are not counted, the answer stays
+      the generic 401, so it reveals nothing). The same email may be a
       contact of several companies (one account each, own password); when one password opens more than one,
       the caller picks the account (account_id).
     * Tokens: an access token (SUPPLIER_ACCESS_TOKEN_MINUTES, default 30) with type "supplier", audience
@@ -38,13 +39,12 @@ from database.models import Company, PurchaseOrderEvent, Supplier, SupplierConta
 from database.session import utcnow
 from security.jwt import JWT_ALGORITHM, JWT_SECRET_KEY, TokenError, validate_int_setting
 from security.password import burn_verification_time, hash_password, password_problems, verify_password
+from security.throttle import lock_minutes
 
 
 AUDIENCE = "supplier-portal"
 ACCESS_TYPE = "supplier"
 REFRESH_TYPE = "supplier_refresh"
-LOCKOUT_FAILURES = 5
-LOCKOUT_MINUTES = 15
 MAX_CONTACTS_PER_SUPPLIER = 25
 MAX_ACCOUNTS_PER_EMAIL = 10
 
@@ -329,11 +329,15 @@ def authenticate(
     ]
 
     if not matched:
+        # 3.12: a growing delay instead of a fixed 15-minute lock, and tries while refused are not
+        # counted, so knowing a contact's email is not enough to keep them locked out.
         for c in candidates:
-            c.failed_logins = (c.failed_logins or 0) + 1
+            if c.locked_until is not None and c.locked_until > now:
+                continue
 
-            if c.failed_logins >= LOCKOUT_FAILURES:
-                c.locked_until, c.failed_logins = now + timedelta(minutes=LOCKOUT_MINUTES), 0
+            c.failed_logins = (c.failed_logins or 0) + 1
+            minutes = lock_minutes(c.failed_logins)
+            c.locked_until = now + timedelta(minutes=minutes) if minutes else None
 
         db.commit()
         raise PortalAuthError("Invalid email or password.")

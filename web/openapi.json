@@ -15274,7 +15274,7 @@
     },
     "/auth/sso/{config_id}/start": {
       "get": {
-        "description": "Redirect the browser to the identity provider (exchange_challenge: optional S256 of the client's verifier).",
+        "description": "Redirect the browser to the identity provider (exchange_challenge: required S256 of the client's verifier).",
         "operationId": "start_auth_sso__config_id__start_get",
         "parameters": [
           {

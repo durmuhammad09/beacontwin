@@ -88,7 +88,7 @@ export function DateRangeFilter() {
 export function GlobalFilters({ item }: { item: NavItem | undefined }) {
   if (!item || (!item.filters.location && !item.filters.dates)) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-muted/40 px-4 py-2 lg:px-6" role="group" aria-label="Filters">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-card px-4 py-2.5 lg:px-8" role="group" aria-label="Filters">
       {item.filters.location && <LocationFilter />}
       {item.filters.dates && <DateRangeFilter />}
     </div>

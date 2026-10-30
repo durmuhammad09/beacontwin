@@ -13,7 +13,6 @@ import tempfile
 from decimal import Decimal
 from pathlib import Path
 
-import httpx
 import pytest
 
 
@@ -30,6 +29,7 @@ os.environ["ALLOW_REGISTRATION"] = "true"
 
 
 from fastapi.testclient import TestClient  # noqa: E402
+from starlette import testclient as starlette_testclient  # noqa: E402
 
 from database.models import Base  # noqa: E402
 from database.session import engine  # noqa: E402
@@ -69,8 +69,10 @@ def _with_decimals(value):
 
 @pytest.fixture
 def client(monkeypatch):
-    original_json = httpx.Response.json
-    monkeypatch.setattr(httpx.Response, "json", lambda self, **kw: _with_decimals(original_json(self, **kw)))
+    # Patch the Response class the test client really returns: Starlette 1.x builds it on httpx2, older versions on httpx.
+    response_class = starlette_testclient.httpx.Response
+    original_json = response_class.json
+    monkeypatch.setattr(response_class, "json", lambda self, **kw: _with_decimals(original_json(self, **kw)))
 
     with TestClient(app) as test_client:
         yield test_client

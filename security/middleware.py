@@ -3,9 +3,13 @@ HTTP middleware: request size limit, rate limiting, audit logging and
 security headers.
 """
 
+import hmac
+import ipaddress
 import json
 import logging
 import os
+from typing import Optional
+from urllib.parse import parse_qsl, urlencode
 
 from fastapi import HTTPException, Request
 from limits import parse as parse_limit
@@ -111,19 +115,63 @@ class BodySizeLimitMiddleware:
 TRUST_PROXY_HEADERS = _env_flag("TRUST_PROXY_HEADERS", "false")
 
 
+def _proxy_hops() -> int:
+    raw = os.getenv("TRUSTED_PROXY_HOPS", "1").strip() or "1"
+
+    if not raw.isdigit() or not 1 <= int(raw) <= 5:
+        raise RuntimeError("TRUSTED_PROXY_HOPS must be a whole number from 1 to 5.")
+
+    return int(raw)
+
+
+TRUSTED_PROXY_HOPS = _proxy_hops()
+
+# 3.12: the web app (BFF) passes the end user's address in X-SCDT-Client-IP together with this shared
+# secret. Only a caller that knows the secret can name a client address, so the per-IP limits apply to
+# real users even though the API also has to be public (SSO, SCIM, webhooks, /v1).
+CLIENT_IP_SECRET = os.getenv("CLIENT_IP_SECRET", "").strip()
+CLIENT_IP_HEADER = "x-scdt-client-ip"
+CLIENT_IP_SECRET_HEADER = "x-scdt-client-ip-secret"  # noqa: S105 - a header name, not a secret
+
+if CLIENT_IP_SECRET and len(CLIENT_IP_SECRET) < 32:
+    raise RuntimeError("CLIENT_IP_SECRET must be at least 32 characters (or empty to switch it off).")
+
+
+def _ip(value: Optional[str]) -> Optional[str]:
+    try:
+        return str(ipaddress.ip_address((value or "").strip()))
+    except ValueError:
+        return None
+
+
 def client_ip(request: Request) -> str:
     """
     Client address for rate limiting and audit.
 
-    X-Forwarded-For is only honoured when the API is deployed
-    behind a trusted proxy; otherwise clients could spoof it.
+    1. X-SCDT-Client-IP, only with the right CLIENT_IP_SECRET (the web app sends both).
+    2. With TRUST_PROXY_HEADERS=true: X-Forwarded-For read from the RIGHT. The last
+       TRUSTED_PROXY_HOPS entries were added by our own proxies; anything further left
+       was written by the client and is never trusted.
+    3. Otherwise the connecting address.
     """
 
-    if TRUST_PROXY_HEADERS:
-        forwarded = request.headers.get("x-forwarded-for")
+    if CLIENT_IP_SECRET:
+        given = request.headers.get(CLIENT_IP_SECRET_HEADER, "")
 
-        if forwarded:
-            return forwarded.split(",")[0].strip()
+        if given and hmac.compare_digest(given.encode(), CLIENT_IP_SECRET.encode()):
+            named = _ip(request.headers.get(CLIENT_IP_HEADER))
+
+            if named:
+                return named
+
+    if TRUST_PROXY_HEADERS:
+        hops = [part.strip() for part in request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
+
+        if len(hops) >= TRUSTED_PROXY_HOPS:
+            chosen = _ip(hops[-TRUSTED_PROXY_HOPS])
+
+            if chosen:
+                return chosen
 
     return get_remote_address(request)
 
@@ -145,6 +193,19 @@ limiter = Limiter(
     storage_uri=os.getenv("RATE_LIMIT_STORAGE_URI", "memory://"),
     enabled=_env_flag("RATE_LIMIT_ENABLED", "true"),
 )
+
+
+def rate_limit_storage_warning() -> Optional[str]:
+    """In production, in-memory counters are per process: with several workers or servers each has its own limit."""
+
+    production = os.getenv("APP_ENV", "").strip().lower() in ("production", "prod")
+    memory = os.getenv("RATE_LIMIT_STORAGE_URI", "memory://").strip().startswith("memory://")
+
+    if production and memory:
+        return ("RATE_LIMIT_STORAGE_URI is memory:// in production: every worker counts separately, so the "
+                "sign-in limits are weaker. Use redis://... when running more than one worker or server.")
+
+    return None
 
 
 # Overall budget of one API key across all endpoints (on top of each route's
@@ -191,6 +252,25 @@ SKIPPED_PATHS = {
 }
 
 
+# Query parameters that carry credentials or personal data (OAuth / OIDC / SAML / Shopify / sign-in
+# flows). Their values never reach the audit log; the parameter name stays so the request is still clear.
+SENSITIVE_QUERY_KEYS = frozenset({
+    "code", "state", "hmac", "signature", "token", "access_token", "id_token", "refresh_token", "sso_code",
+    "login_hint", "email", "exchange_challenge", "code_verifier", "samlresponse", "samlrequest", "relaystate",
+    "session", "password", "api_key", "key", "secret",
+})
+REDACTED_VALUE = "[redacted]"
+
+
+def audit_query(query: str) -> str:
+    """The request's query string for the audit log, with sensitive values replaced."""
+
+    pairs = parse_qsl(query, keep_blank_values=True)
+    return urlencode(
+        [(k, REDACTED_VALUE if k.lower() in SENSITIVE_QUERY_KEYS else v) for k, v in pairs], safe="[]",
+    )[:2000]
+
+
 def _write_audit(entry: dict) -> None:
     db = SessionLocal()
 
@@ -226,7 +306,7 @@ async def audit_log_middleware(request: Request, call_next):
     if request.url.path in SKIPPED_PATHS or request.method == "OPTIONS":
         return response
 
-    details = {"query": str(request.url.query)} if request.url.query else {}
+    details = {"query": audit_query(request.url.query)} if request.url.query else {}
 
     # Requests made with an API key: the key's id (never the key) is the acting principal.
     if getattr(request.state, "api_key_id", None) is not None:

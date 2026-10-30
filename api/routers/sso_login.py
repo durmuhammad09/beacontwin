@@ -84,7 +84,7 @@ def start(
     exchange_challenge: Optional[str] = Query(None, max_length=64),
     db: Session = Depends(get_db),
 ):
-    """Redirect the browser to the identity provider (exchange_challenge: optional S256 of the client's verifier)."""
+    """Redirect the browser to the identity provider (exchange_challenge: required S256 of the client's verifier)."""
 
     config = sso.active_config(db, config_id)
 

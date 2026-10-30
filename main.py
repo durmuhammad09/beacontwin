@@ -81,11 +81,13 @@ from observability import logs as obs_logs, telemetry as obs_telemetry  # noqa: 
 from observability import metrics as obs_metrics, web as obs_web  # noqa: E402
 from security import cors as cors_config  # noqa: E402
 from security.middleware import (  # noqa: E402
+    CLIENT_IP_SECRET,
     ENABLE_HSTS,
     MAX_REQUEST_BODY_BYTES,
     BodySizeLimitMiddleware,
     audit_log_middleware,
     limiter,
+    rate_limit_storage_warning,
     security_headers_middleware,
 )
 
@@ -154,14 +156,40 @@ async def lifespan(app: FastAPI):
     # Optional: error reporting and tracing (their packages are imported only when configured).
     logger.info("Sentry: %s", "ENABLED" if SENTRY_ON else "DISABLED")
     logger.info("Tracing: %s", "ENABLED" if TRACING_ON else "DISABLED")
+    logger.info("API docs (/docs, /openapi.json): %s", "ENABLED" if DOCS_ON else "DISABLED")
+    logger.info("Client address from the web app: %s", "ENABLED (shared secret)" if CLIENT_IP_SECRET else "DISABLED")
+
+    if rate_limit_storage_warning():
+        logger.warning(rate_limit_storage_warning())
+
     yield
 
+
+def api_docs_enabled() -> bool:
+    """
+    API_DOCS_ENABLED=true|false: the internal API's /docs, /redoc and /openapi.json.
+    Default: off when APP_ENV=production (they list every internal and admin route), on otherwise.
+    The public API's own /v1/docs and /v1/openapi.json are for customers and stay on.
+    """
+
+    value = os.getenv("API_DOCS_ENABLED", "").strip().lower()
+
+    if value in ("true", "false"):
+        return value == "true"
+
+    return os.getenv("APP_ENV", "").strip().lower() not in ("production", "prod")
+
+
+DOCS_ON = api_docs_enabled()
 
 app = FastAPI(
     title="Supply Chain Digital Twin API",
     description="Multi-tenant supply chain risk, forecasting and simulation API",
     version=VERSION,
     lifespan=lifespan,
+    docs_url="/docs" if DOCS_ON else None,
+    redoc_url="/redoc" if DOCS_ON else None,
+    openapi_url="/openapi.json" if DOCS_ON else None,
 )
 
 app.state.limiter = limiter
@@ -399,5 +427,5 @@ def root(request: Request):
     return {
         "message": "Supply Chain Digital Twin API",
         "version": VERSION,
-        "docs": "/docs",
+        "docs": "/docs" if DOCS_ON else None,
     }

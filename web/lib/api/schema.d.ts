@@ -550,7 +550,7 @@ export interface paths {
         };
         /**
          * Start
-         * @description Redirect the browser to the identity provider (exchange_challenge: optional S256 of the client's verifier).
+         * @description Redirect the browser to the identity provider (exchange_challenge: required S256 of the client's verifier).
          */
         get: operations["start_auth_sso__config_id__start_get"];
         put?: never;

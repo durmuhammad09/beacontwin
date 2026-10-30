@@ -1,25 +1,10 @@
 import type { NextConfig } from "next";
 
-const isDev = process.env.NODE_ENV !== "production";
+import { NON_PAGE_CSP } from "./lib/csp";
 
-// Content-Security-Policy. Next.js needs inline scripts for its bootstrap and the theme script (a per-request nonce would
-// make every page dynamic; tightening to a nonce is listed as a next step). Everything else is same-origin only: the
-// browser talks to this server only (the API is reached through /api/backend), so connect-src is 'self'.
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "object-src 'none'",
-].join("; ");
-
+// Pages get a per-request nonce-based Content-Security-Policy from proxy.ts (lib/csp.ts). The BFF routes (JSON) get a
+// policy that allows nothing; static files need none.
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   // The one-time SSO code arrives in a URL: never leak it (or any path) in a Referer header.
@@ -39,7 +24,13 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // Authenticated pages and the BFF are never cached.
-      { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      {
+        source: "/api/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+          { key: "Content-Security-Policy", value: NON_PAGE_CSP },
+        ],
+      },
     ];
   },
 };

@@ -89,8 +89,9 @@ def activate(
     except sso.SecretUnreadable:
         raise HTTPException(status_code=503, detail="MFA is unavailable: the server's SSO_ENCRYPTION_KEY changed or is missing.")
 
-    # Every other session was opened without the second factor.
-    revoke_all_sessions(db, current_user.id)
+    # Every other session was opened without the second factor: no refresh token survives. Access tokens
+    # run out on their own (at most JWT_ACCESS_TOKEN_EXPIRE_MINUTES), so this caller can save the codes.
+    revoke_all_sessions(db, current_user.id, end_access_tokens=False)
     return {"recovery_codes": codes}
 
 

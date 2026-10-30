@@ -50,6 +50,7 @@ INCLUDE = [
     "health_check.py",
     "alembic.ini",
     "requirements.txt",
+    "requirements.lock",  # 3.12: exact versions with hashes (the Dockerfile installs from it)
     "pyproject.toml",
     "Dockerfile",
     "docker-compose.yml",
@@ -59,7 +60,7 @@ INCLUDE = [
     "SECURITY.md",
 ]
 
-TEST_PATHS = ["tests", "pytest.ini", "requirements-dev.txt"]
+TEST_PATHS = ["tests", "pytest.ini", "requirements-dev.txt", "requirements-dev.lock"]
 
 # Any path component or file name matching these is never packaged.
 FORBIDDEN_DIRS = {

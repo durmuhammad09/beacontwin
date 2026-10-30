@@ -759,9 +759,15 @@ def purge_expired(db: Session, now: Optional[datetime] = None) -> None:
     db.query(SsoEvent).filter(SsoEvent.expires_at < (now or utcnow())).delete(synchronize_session=False)
 
 
-def check_exchange_challenge(value: Optional[str]) -> Optional[str]:
+def check_exchange_challenge(value: Optional[str]) -> str:
+    """
+    Required: the client's S256 challenge binds the one-time login code to the
+    browser that started the sign-in, so a code obtained by someone else
+    (login CSRF: an attacker's own sign-in sent to a victim) cannot be used.
+    """
+
     if value is None or value == "":
-        return None
+        raise ValueError("exchange_challenge is required (the base64url SHA-256 of a random verifier).")
 
     if not re.match(r"^[A-Za-z0-9_-]{43}$", value):
         raise ValueError("exchange_challenge must be the base64url SHA-256 of a random verifier (43 characters).")
@@ -848,7 +854,8 @@ def exchange_login_code(db: Session, code: str, verifier: Optional[str]) -> Opti
 
     challenge = (row.data or {}).get("challenge")
 
-    if challenge and (not isinstance(verifier, str) or not hmac.compare_digest(s256(verifier), challenge)):
+    # Codes without a challenge (issued before it became required) are refused too.
+    if not challenge or not isinstance(verifier, str) or not hmac.compare_digest(s256(verifier), challenge):
         return None
 
     user = db.get(User, (row.data or {}).get("user_id"))

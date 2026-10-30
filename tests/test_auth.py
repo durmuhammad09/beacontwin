@@ -89,6 +89,33 @@ def test_refresh_rotates_and_detects_reuse(client):
     assert after.status_code == 401
 
 
+def test_concurrent_refresh_with_the_same_token_is_treated_as_reuse(client, monkeypatch):
+    """Two refreshes race with one token: the one that loses the atomic claim must not get a second pair."""
+
+    from database.models import RefreshToken
+    from database.session import SessionLocal, utcnow
+    from security import auth_service
+
+    tokens = register(client, "Acme", "a@acme.example.com")
+    original = auth_service._load_refresh
+
+    def load_then_lose_the_race(db, token):
+        payload, record = original(db, token)
+
+        with SessionLocal() as other:  # the concurrent request wins and revokes the row first
+            other.query(RefreshToken).filter(RefreshToken.id == record.id).update({RefreshToken.revoked_at: utcnow()})
+            other.commit()
+
+        return payload, record
+
+    monkeypatch.setattr(auth_service, "_load_refresh", load_then_lose_the_race)
+    assert client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]}).status_code == 401
+
+    # Reuse handling ran: no session of this user is left.
+    with SessionLocal() as db:
+        assert db.query(RefreshToken).filter(RefreshToken.revoked_at.is_(None)).count() == 0
+
+
 def test_logout_revokes_refresh_token(client):
     tokens = register(client, "Acme", "a@acme.example.com")
 

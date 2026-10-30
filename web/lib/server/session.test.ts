@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACCESS_COOKIE, REFRESH_COOKIE, cookieSettings } from "./config";
-import { authedFetch, clearSession, jwtExpiry, refreshOnce, resetRefreshState, setSession } from "./session";
+import { GRACE_MS, authedFetch, clearSession, jwtExpiry, refreshOnce, resetRefreshState, setSession } from "./session";
 import { fakeJar, fakeJwt, jsonResponse, tokenBody } from "./testing";
 
 const fetchMock = vi.fn();
@@ -174,6 +174,25 @@ describe("refreshOnce (rotation safety)", () => {
     const again = await refreshOnce("old-token"); // would otherwise trip the API's reuse detection
     expect(again.ok).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares a result only with the same session, and only briefly", async () => {
+    fetchMock.mockImplementation(async () => jsonResponse(tokenBody(1)));
+    const start = Date.now();
+    await refreshOnce("rotated", undefined, start, "victim-access");
+
+    // Same session (same access cookie) within the grace window: served from the cache.
+    await refreshOnce("rotated", undefined, start + 1_000, "victim-access");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // Only the stolen refresh token (no or another access cookie): goes to the API, whose reuse detection then fires.
+    await refreshOnce("rotated", undefined, start + 1_000, undefined);
+    await refreshOnce("rotated", undefined, start + 1_000, "attacker-access");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    // After the grace window even the same session is not served from the cache.
+    await refreshOnce("rotated", undefined, start + GRACE_MS + 1_000, "victim-access");
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("does not cache failures", async () => {

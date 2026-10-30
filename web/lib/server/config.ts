@@ -50,6 +50,18 @@ export function trustProxyHeaders(env: NodeJS.ProcessEnv = process.env): boolean
   return flag(env.TRUST_PROXY_HEADERS, false);
 }
 
+/** How many X-Forwarded-For entries (from the right) our own proxies add (TRUSTED_PROXY_HOPS, 1-5, default 1). */
+export function trustedProxyHops(env: NodeJS.ProcessEnv = process.env): number {
+  const hops = Number((env.TRUSTED_PROXY_HOPS ?? "1").trim() || "1");
+  return Number.isInteger(hops) && hops >= 1 && hops <= 5 ? hops : 1;
+}
+
+/** Shared with the API: lets it trust the client address this server sends (CLIENT_IP_SECRET, at least 32 characters). */
+export function clientIpSecret(env: NodeJS.ProcessEnv = process.env): string | null {
+  const secret = (env.CLIENT_IP_SECRET ?? "").trim();
+  return secret.length >= 32 ? secret : null;
+}
+
 export function appOrigin(env: NodeJS.ProcessEnv = process.env): string | null {
   const raw = (env.APP_ORIGIN ?? "").trim();
   if (!raw) return null;

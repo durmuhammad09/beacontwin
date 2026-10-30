@@ -93,6 +93,25 @@ export const put = <T>(path: string, body?: unknown) => request<T>("PUT", path, 
 export const patch = <T>(path: string, body?: unknown) => request<T>("PATCH", path, { body });
 export const del = <T>(path: string) => request<T>("DELETE", path);
 
+/** Downloads a binary response (PDF, XLSX) through the proxy as a Blob. The session cookie travels with the request; no token is in the URL. */
+export async function getBlob(path: string, signal?: AbortSignal): Promise<Blob> {
+  let response: Response;
+  try {
+    response = await fetch(`${PROXY_BASE}${path}`, { method: "GET", credentials: "same-origin", headers: { ...CSRF_HEADERS }, signal });
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
+    throw new ApiError(0, "Cannot reach the server. Check your connection and try again.");
+  }
+  if (response.status === 401) notifySessionExpired();
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null);
+    const error = errorFromBody(response.status, body);
+    if (response.status === 402) reportPaymentRequired(error.message);
+    throw error;
+  }
+  return response.blob();
+}
+
 /** Calls one of the BFF's own routes (/api/auth/*). */
 export async function authRequest<T>(path: string, body?: unknown, method: "GET" | "POST" = "POST"): Promise<T> {
   let response: Response;

@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/errors";
 import { authRequest } from "@/lib/api/client";
+import { APP_HOME } from "@/lib/safe-redirect";
 
 /** Receives the one-time sso_code from the redirect, removes it from the address bar, and trades it for the session. */
 export function SsoCallback() {
@@ -29,7 +30,7 @@ export function SsoCallback() {
     authRequest("/sso/exchange", { code })
       .then(async () => {
         await queryClient.invalidateQueries({ queryKey: ["me"] });
-        router.replace("/");
+        router.replace(APP_HOME);
         router.refresh();
       })
       .catch((cause) => setFailure(cause instanceof ApiError ? cause.message : "Sign-in failed. Please try again."));

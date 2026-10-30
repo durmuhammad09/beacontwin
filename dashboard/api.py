@@ -338,14 +338,6 @@ def mfa_verify(code: Optional[str] = None, recovery_code: Optional[str] = None) 
     store_session(tokens)
 
 
-def sso_discover(email: str) -> dict:
-    return request("POST", "/auth/sso/discover", json={"email": email}, authenticated=False)
-
-
-def sso_exchange(code: str) -> None:
-    store_session(request("POST", "/auth/sso/exchange", json={"code": code}, authenticated=False))
-
-
 def register(company_name: str, email: str, password: str) -> None:
     store_session(
         request(

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Boxes, CalendarClock, Landmark, PackagePlus, ShieldAlert, ShoppingCart, Truck, Wallet } from "lucide-react";
 import { RiskBarChart } from "@/components/charts/risk-bar-chart";
 import { RiskTrendChart } from "@/components/charts/trend-chart";
 import { DataTable, type Column } from "@/components/data-table";
@@ -84,18 +85,19 @@ function Overview({ bi }: { bi: BusinessIntelligence }) {
   return (
     <div className="space-y-6">
       <section aria-label="Key figures" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Overall risk" value={<RiskBadge risk={bi.overall_risk} />} />
-        <KpiCard label="Products" value={formatNumber(k.products)} />
-        <KpiCard label={`Stock value at cost${base ? ` (${base})` : ""}`} value={formatNumber(k.total_inventory_value)} hint={`At selling price: ${formatNumber(k.total_inventory_value_at_price)} ${base}`} />
+        <KpiCard label="Overall risk" value={<RiskBadge risk={bi.overall_risk} />} icon={<ShieldAlert />} />
+        <KpiCard label="Products" value={formatNumber(k.products)} icon={<Boxes />} />
+        <KpiCard label={`Stock value at cost${base ? ` (${base})` : ""}`} value={formatNumber(k.total_inventory_value)} hint={`At selling price: ${formatNumber(k.total_inventory_value_at_price)} ${base}`} icon={<Wallet />} />
         <KpiCard
           label={`Working capital${base ? ` (${base})` : ""}`}
           value={formatNumber(k.working_capital)}
           hint={`Stock plus open orders (${formatMoney(k.open_order_value, base)})${estimated ? `; ${estimated} item(s) have no recorded cost and are estimated` : ""}`}
+          icon={<Landmark />}
         />
-        <KpiCard label="Suppliers" value={formatNumber(k.suppliers)} />
-        <KpiCard label="Average coverage" value={coverage !== null ? `${coverage.toFixed(1)} days` : "\u2014"} />
-        <KpiCard label="Reorder now" value={formatNumber(k.reorder_now)} />
-        <KpiCard label="Open purchase orders" value={formatNumber(k.open_purchase_orders)} />
+        <KpiCard label="Suppliers" value={formatNumber(k.suppliers)} icon={<Truck />} />
+        <KpiCard label="Average coverage" value={coverage !== null ? `${coverage.toFixed(1)} days` : "\u2014"} icon={<CalendarClock />} />
+        <KpiCard label="Reorder now" value={formatNumber(k.reorder_now)} icon={<PackagePlus />} />
+        <KpiCard label="Open purchase orders" value={formatNumber(k.open_purchase_orders)} icon={<ShoppingCart />} />
         {bi.scope === "network" && (k.locations ?? 1) > 1 && (
           <>
             <KpiCard label="Locations" value={formatNumber(k.locations)} />

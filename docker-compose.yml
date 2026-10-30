@@ -101,6 +101,8 @@ services:
       APP_ORIGIN: ${WEB_APP_ORIGIN:-http://localhost:3000}
       SESSION_COOKIE_SECURE: ${WEB_COOKIE_SECURE:-false}
       SESSION_COOKIE_SAMESITE: lax
+      # Same value as the API's CLIENT_IP_SECRET in .env: users' addresses reach the API's per-IP limits.
+      CLIENT_IP_SECRET: ${CLIENT_IP_SECRET:-}
     depends_on:
       - api
     ports:

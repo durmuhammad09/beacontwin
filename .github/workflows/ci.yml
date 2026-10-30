@@ -53,7 +53,7 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - run: pip install -r requirements-dev.txt
+      - run: pip install --require-hashes -r requirements-dev.lock
 
       - name: Unit, API, security, tenant-isolation and migration tests
         env:
@@ -102,7 +102,7 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - run: pip install -r requirements.txt
+      - run: pip install --require-hashes -r requirements.lock
 
       - name: Create the source and the fresh target database
         env:
@@ -132,7 +132,7 @@ jobs:
       - run: pip install pip-audit
 
       - name: pip-audit (runtime and development requirements)
-        run: pip-audit -r requirements.txt -r requirements-dev.txt --strict
+        run: pip-audit -r requirements-dev.lock --require-hashes --strict
 
   # 3.3: the container image is built and scanned; HIGH / CRITICAL findings with a fix fail the build.
   container-scan:

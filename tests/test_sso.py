@@ -78,7 +78,11 @@ def query_of(url: str) -> dict:
     return {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
 
 
-def exchange(client, location, verifier=None):
+# Every sign-in sends the S256 of this verifier (as the web app does); exchange() proves it unless told not to.
+VERIFIER = "test-exchange-verifier-0123456789abcdefghijklmnop"
+
+
+def exchange(client, location, verifier=VERIFIER):
     params = query_of(location)
     assert urlsplit(location).netloc == "app.scdt.test"
     assert "sso_code" in params, location
@@ -153,6 +157,7 @@ def oidc_config(client, owner, **extra) -> dict:
 
 
 def oidc_start(client, config_id, **params):
+    params.setdefault("exchange_challenge", sso.s256(VERIFIER))
     response = client.get(f"/auth/sso/{config_id}/start", params=params, follow_redirects=False)
     assert response.status_code == 302, response.text
     location = response.headers["location"]
@@ -281,6 +286,7 @@ def saml_config(client, owner, idp, **extra) -> dict:
 
 
 def saml_start(client, config_id, **params):
+    params.setdefault("exchange_challenge", sso.s256(VERIFIER))
     response = client.get(f"/auth/sso/{config_id}/start", params=params, follow_redirects=False)
     assert response.status_code == 302, response.text
     location = response.headers["location"]
@@ -601,7 +607,7 @@ def test_oidc_exchange_challenge_binds_the_code(client, owner_a, oidc):
     verifier = "v" * 50
     response, _ = oidc_login(client, oidc, config["id"], verifier=verifier)
     location = response.headers["location"]
-    assert exchange(client, location).status_code == 401  # no verifier: refused, and the code is used up
+    assert exchange(client, location, verifier=None).status_code == 401  # no verifier: refused, and the code is used up
     response, _ = oidc_login(client, oidc, config["id"], verifier=verifier)
     assert exchange(client, response.headers["location"], verifier="w" * 50).status_code == 401
     response, _ = oidc_login(client, oidc, config["id"], verifier=verifier)
@@ -609,6 +615,24 @@ def test_oidc_exchange_challenge_binds_the_code(client, owner_a, oidc):
 
     bad = client.get(f"/auth/sso/{config['id']}/start", params={"exchange_challenge": "short"}, follow_redirects=False)
     assert bad.status_code == 422
+
+
+def test_sign_in_without_exchange_challenge_is_refused(client, owner_a, oidc, saml):
+    """Login CSRF: a code from a sign-in nobody bound to a browser could be planted on a victim, so a challenge is required."""
+
+    add_user(client, owner_a, f"jane@{DOMAIN}")
+    oidc_cfg = oidc_config(client, owner_a)
+    saml_cfg = saml_config(client, owner_a, saml)
+
+    for config in (oidc_cfg, saml_cfg):
+        response = client.get(f"/auth/sso/{config['id']}/start", follow_redirects=False)
+        assert response.status_code == 422 and "exchange_challenge is required" in response.text
+
+    # A code stored without a challenge (issued before 3.12) is refused even with a verifier.
+    with SessionLocal() as db:
+        jane = db.query(User).filter(User.email == f"jane@{DOMAIN}").one()
+        code = sso.create_login_code(db, db.get(sso.SsoConfig, oidc_cfg["id"]), jane, None)
+    assert client.post("/auth/sso/exchange", json={"code": code, "code_verifier": VERIFIER}).status_code == 401
 
 
 def test_sso_never_links_to_another_company(client, owner_a, oidc):

@@ -592,9 +592,30 @@ have no cost.
   [Public API and webhooks](#public-api-and-webhooks).
 - **Passwords.** Argon2 hashing; at least 10 characters with a letter and a number. Login timing does
   not reveal whether an account exists, and registration conflicts return one generic message.
+- **Sign-in throttling and sessions (3.12, migration 0026).**
+  - Per account: after 5 wrong passwords in a row, sign-in is refused for 1, 2, 4, 8 and then at most 15 minutes
+    (`security/throttle.py`; the supplier portal uses the same rule). Tries while refused are not counted, so nobody
+    can keep an account locked by guessing, the answer stays the generic "Invalid email or password", and a
+    successful sign-in resets the count.
+  - Every access and refresh token carries the user's `token_version`. Changing the password, turning MFA off,
+    deactivating a user and "sign out everywhere" (`POST /auth/logout` without a refresh token) bump it, which ends
+    every token issued before at once. Turning MFA **on** revokes all refresh tokens but lets access tokens run
+    out (so the user can save the recovery codes). Tokens from before 3.12 count as version 0 and keep working.
+  - `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` is now at most 60 (was 1440); startup fails above that.
+  - A refresh token is claimed with one atomic update: two concurrent refreshes with the same token cannot both
+    succeed (the loser is treated as reuse and every session of the user ends).
 - **Other protections.**
-  - Per-IP rate limits. `X-Forwarded-For` is only trusted when `TRUST_PROXY_HEADERS=true`.
-  - Every request is written to the audit log with its user and company.
+  - Per-IP rate limits. The client address comes from (1) `X-SCDT-Client-IP`, only with the shared
+    `CLIENT_IP_SECRET` (the web app sends both, so the limits see real users and not the web server, even though
+    the API must stay public for SSO, SCIM, webhooks and `/v1`); (2) with `TRUST_PROXY_HEADERS=true`,
+    `X-Forwarded-For` read from the **right** (`TRUSTED_PROXY_HOPS` entries were added by your own proxies;
+    anything further left is written by the client and never trusted); (3) the connecting address. In production
+    use `RATE_LIMIT_STORAGE_URI=redis://...` with more than one worker (startup warns about `memory://`).
+  - Every request is written to the audit log with its user and company. Query values that are credentials or
+    personal data (`code`, `state`, `hmac`, `token`, `login_hint`, `email`, SAML fields...) are stored as `[redacted]`.
+  - `/docs`, `/redoc` and `/openapi.json` (every internal and admin route) are off when `APP_ENV=production`
+    unless `API_DOCS_ENABLED=true`; the public API's `/v1/docs` stays on.
+  - CSV exports (ledger, emissions and the privacy export) neutralise text a spreadsheet would run as a formula.
   - Security headers are set on every response; HSTS is controlled by `ENABLE_HSTS`.
   - Request bodies over `MAX_REQUEST_BODY_MB` (default 32) are refused with 413 before
     authentication or parsing, including chunked uploads without a `Content-Length`.
@@ -633,8 +654,12 @@ have no cost.
   certificate only, exactly one Assertion per response (signature wrapping), no DTDs (XXE), SHA-256+ only, Audience,
   Destination / Recipient, NotBefore / NotOnOrAfter with skew, InResponseTo of our own request (no unsolicited
   responses), single-use RelayState and assertion ids remembered until they expire.
-- **Tokens.** After the IdP, the dashboard gets a one-time 60-second code (`?sso_code=`) and exchanges it with
-  `POST /auth/sso/exchange` for the usual access + refresh tokens. No token is ever put in a URL.
+- **Tokens.** After the IdP, the web app gets a one-time 60-second code (`?sso_code=`) and exchanges it with
+  `POST /auth/sso/exchange` for the usual access + refresh tokens. No token is ever put in a URL. Since 3.12 the
+  code is always bound to the browser that started the sign-in: `/start` requires `exchange_challenge` (S256 of a
+  random verifier the web app keeps in a short-lived cookie) and the exchange requires the verifier, so a code from
+  someone else's sign-in cannot be planted on a victim (login CSRF). The Streamlit dashboard therefore offers
+  password sign-in only; SSO users sign in on the web app.
 - **Enforcement.** The owner can make SSO the only way in. Break-glass owners (password + TOTP MFA) keep password
   sign-in; enforcement needs one, and the last one cannot be removed while it is on.
 - **TOTP MFA** for password users (pyotp): enrol, activate, 10 single-use recovery codes, two-step sign-in
@@ -649,7 +674,7 @@ have no cost.
 | Endpoint | Who | What |
 |---|---|---|
 | `POST /auth/sso/discover` | public | `{email}` -> `{sso, start_url}` (depends on the verified domain only) |
-| `GET /auth/sso/{config_id}/start` | public | redirect to the IdP (`login_hint`, `exchange_challenge` optional) |
+| `GET /auth/sso/{config_id}/start` | public | redirect to the IdP (`login_hint` optional, `exchange_challenge` required) |
 | `GET /auth/sso/oidc/callback`, `POST /auth/sso/saml/acs` | IdP (browser) | validate, then redirect to the dashboard with `sso_code` / `sso_error` |
 | `GET /auth/sso/saml/{config_id}/metadata` | public | our SP metadata |
 | `POST /auth/sso/exchange` | public | `{code, code_verifier?}` -> tokens |
@@ -1829,12 +1854,32 @@ unavailable to code that calls the tools without one).
 Next.js (App Router) + TypeScript (strict) + Tailwind CSS + shadcn/ui-style components (Radix primitives, copied into
 `web/components/ui`), TanStack Query for data, Recharts for charts, next-themes for dark / light mode.
 
+### Brand and public website
+
+The product is sold as **BeaconTwin**. The logo is `web/components/brand/logo.tsx` (mark + wordmark as real text); standalone
+files for other uses (slides, email, social) are in `web/public/brand/` (`beacontwin-mark.svg`, `beacontwin-logo.svg`,
+`beacontwin-logo-white.svg` for dark backgrounds) and the favicon is `web/app/icon.svg`. Brand colours are the tokens in
+`web/app/globals.css` (primary `#2457f5`, navy `#0b1b3f`); the font is Plus Jakarta Sans, self-hosted at build time by `next/font`
+(the browser never contacts Google, so the CSP stays `font-src 'self'`; `npm run build` needs internet access once to fetch it).
+
+| Route | Who | What |
+|---|---|---|
+| `/` | everyone (signed-in users go to `/overview`) | Public home page: features, how it works, security, pricing |
+| `/signup` | signed-out visitors | Self-service trial: company name, work email, password. Creates the company and its OWNER through `POST /api/auth/register` (BFF → `POST /auth/register`; tokens only in httpOnly cookies) and opens the app. The API's `ALLOW_REGISTRATION=false` turns it off (the page then shows "Self-registration is disabled.") |
+| `/login` | signed-out visitors | Sign-in (password, MFA, SSO) |
+| `/overview` and the app pages | signed-in users | The application (it used to live at `/`) |
+
+The public pages and the sign-in pages always use the light theme; inside the app users choose light, dark or system.
+Plan limits on the pricing section mirror the seeded plans. **Prices and the sales mailbox are set in `web/lib/marketing.ts`**
+(`monthlyPriceUsd`, `SALES_EMAIL`); until they are set the page shows "On request" and sends "Talk to sales" to the free trial.
+
 ### Pages
 
-Overview, Inventory Risk, Supplier Risk, Forecast, Replenishment (creates purchase orders), Simulator, Alternative Suppliers,
-AI Analyst (streaming), Data Management (CSV import with a row-error table), Administration (settings, users, audit log, password;
+Overview (`/overview`), Alerts (`/alerts`: inbox, risk trend, rules; ADMIN acts), Inventory Risk, Supplier Risk, Expiry Risk (`/expiry-risk`),
+Supply Network (`/network`: dependency-free SVG map, node details, disruption mode), External Signals (`/signals`), Forecast, Forecast Accuracy (`/forecast-accuracy`: WMAPE, bias, coverage, trend), Replenishment (creates purchase orders), Purchasing (`/purchasing`: PO workflow, approvals and rules, PDF, supplier portal contacts), Bill of Materials (`/bom`: tree, where used, lines), Simulator, Scenarios (`/scenarios`: saved what-ifs, background runs with live progress, compare, share, PDF/Excel export), Alternative Suppliers,
+AI Analyst (streaming), Landed Cost & Tariffs (`/landed-cost`: tariff what-if, landed cost per offer, duty rates with CSV import), ESG & Emissions (`/esg`: estimated Scope 3 emissions, data gaps, switch-supplier trade-off, factors and lanes, CSV export), Executive ROI (`/roi`: monthly measured/estimated figures with their method and the records behind them, PDF, baseline), Data Management (CSV import with a row-error table), Integrations (`/integrations`: ERP connectors, write-only credentials, test, sync, mappings, run history; ADMIN manages, plan limits shown), Administration (settings, users, audit log, password;
 ADMIN and OWNER) and Billing (OWNER). Every page has loading skeletons, empty states, error states with retry, and role-aware
-actions: VIEWER is read-only, BUYER can create purchase orders, ADMIN manages data and settings, OWNER also users and billing.
+actions: VIEWER is read-only, BUYER can create purchase orders, ADMIN manages data and settings, OWNER also users and billing. The web app now covers every dashboard page; the Streamlit dashboard is kept only as an internal tool.
 A banner appears on every page when the API answers `402` (subscription ended = read-only workspace, or a plan limit), and
 for owners as soon as the subscription is read-only.
 
@@ -1852,7 +1897,7 @@ Browser ──same origin──► Next.js (web/)  ──server-side──►  F
                               │  /api/backend/*  authenticated proxy to the API
 ```
 
-- **Sign-in** (`/api/auth/login`, `/mfa`, `/sso/discover`, `/sso/exchange`, `/me`, `/logout`, `/refresh`) calls the API from the
+- **Sign-in** (`/api/auth/login`, `/register`, `/mfa`, `/sso/discover`, `/sso/exchange`, `/me`, `/logout`, `/refresh`) calls the API from the
   Next.js server and stores the access and refresh tokens in **httpOnly** cookies (`scdt_at`, `scdt_rt`; `Secure` in production,
   `SameSite=Lax` or `Strict`). Nothing is stored in `localStorage` / `sessionStorage` or put in a URL, and responses to the browser
   contain the user, never a token. The two-step MFA token and the SSO PKCE verifier are kept in short-lived `Strict` cookies scoped
@@ -1872,8 +1917,15 @@ Browser ──same origin──► Next.js (web/)  ──server-side──►  F
   `APP_ORIGIN`, or to `Host` when unset; `Sec-Fetch-Site: same-origin` when there is no `Origin`) and carry `X-SCDT-CSRF: 1`, a
   header a cross-site page cannot add without a CORS preflight, which the app never answers.
 - **Route guard**: `web/proxy.ts` (the Next.js 16 name for middleware) sends visitors without a session cookie to `/login?next=...` (`next` is restricted to
-  same-origin paths). The API validates the token on every call, so the guard is only a convenience.
-- **Security headers** (`next.config.ts`): CSP (same-origin only; `unsafe-inline` for Next's bootstrap scripts, see limitations),
+  same-origin paths). `/`, `/login`, `/signup` and `/sso/callback` are public; a signed-in user opening `/`, `/login` or
+  `/signup` goes straight to `/overview`. The API validates the token on every call, so the guard is only a convenience.
+- **Sign-up** (`/api/auth/register`) passes only a fixed set of messages back: the API's password rule text (checked against
+  a strict pattern), fixed texts for a bad email or company name, and the API's own short refusal (duplicate email, sign-up
+  disabled). Server errors become a generic 502. The password is never echoed.
+- **Security headers** (`next.config.ts`, `proxy.ts`): a per-request **nonce-based CSP** on every page (`web/lib/csp.ts`:
+  `script-src 'self' 'nonce-…' 'strict-dynamic'`, no inline script without the nonce; same-origin only; styles keep
+  `'unsafe-inline'` because style attributes cannot carry a nonce). Every page is therefore rendered per request. BFF
+  responses get `default-src 'none'`,
   `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer` (the one-time SSO code is in a URL), `Permissions-Policy`,
   COOP / CORP; HSTS with `ENABLE_HSTS=true` (terminate TLS in front of the app). No secret uses a `NEXT_PUBLIC_` variable.
 
@@ -1896,7 +1948,8 @@ either is stale (`py scripts/export_openapi.py --check`, `npm run check:api`).
 | `SESSION_COOKIE_SAMESITE` | web | `lax` (default) or `strict` |
 | `SESSION_REFRESH_MAX_AGE_DAYS` | web | Refresh-cookie lifetime if it cannot be read from the token (default 7 = `JWT_REFRESH_TOKEN_EXPIRE_DAYS`) |
 | `PROXY_MAX_BODY_MB` | web | Largest proxied request body (default 32 = `MAX_REQUEST_BODY_MB`) |
-| `TRUST_PROXY_HEADERS` | web | `true` only behind your own reverse proxy: the user's address from `X-Forwarded-For` is passed to the API. **Without it every user shares the web server's address, and the API's per-IP limits (for example 5 sign-ins per minute) apply to all users together.** Set `TRUST_PROXY_HEADERS=true` on the API too, and keep the API reachable only from the web app / trusted proxies |
+| `TRUST_PROXY_HEADERS` | web | `true` only behind your own reverse proxy: the user's address is read from `X-Forwarded-For` (from the right, `TRUSTED_PROXY_HOPS` entries) and passed to the API |
+| `CLIENT_IP_SECRET` | web + API (same value) | At least 32 random characters. The web app sends each user's address to the API with it (`X-SCDT-Client-IP`), so the API's per-IP limits (for example 5 sign-ins per minute) see real users. **Without it every web user shares the web server's address** and those limits apply to all users together |
 | `ENABLE_HSTS` | web | `true` adds `Strict-Transport-Security` |
 | `CORS_ALLOWED_ORIGINS` | API | Comma-separated exact origins allowed to call the API **directly** from a browser. Empty (default) = no CORS headers. `*` is refused at startup |
 | `SSO_DASHBOARD_URL` | API | Set to the web app's public URL: the API redirects the browser to `<url>/?sso_code=...`, which the app trades for a session at `/sso/callback` |
@@ -1916,6 +1969,27 @@ npm run dev                 # http://localhost:3000   (the API must be running o
 npm run lint ; npm run typecheck ; npm test ; npm run build
 npm run gen:api             # after py scripts/export_openapi.py
 ```
+
+### Browser tests
+
+`web/e2e/` holds Playwright tests that drive a real browser against a running web app and API: the public pages (nonce
+CSP present, no browser errors, sign-up rules, signed-out redirect) and, signed in, every page in the sidebar (heading
+shown, no error state, no console or CSP errors, a full-page screenshot in `web/test-results/`), plus sign-out. Run them
+against a **scratch database** with demo data, never production:
+
+```powershell
+# 1. API on a scratch database with the demo company (seed_demo.py prints the sign-in)
+$env:DATABASE_URL = "postgresql://user:pass@localhost:5432/scdt_e2e"   # an empty scratch database
+py -m alembic upgrade head
+py scripts/seed_demo.py --password "<a demo password>"
+$env:RATE_LIMIT_ENABLED = "false"; py -m uvicorn main:app --port 8011
+# 2. Web app pointing at it (second terminal)
+cd web; npm run build; $env:API_BASE_URL = "http://localhost:8011"; $env:SESSION_COOKIE_SECURE = "false"; npx next start -p 3200
+# 3. Tests (third terminal). E2E_BROWSER_CHANNEL=msedge uses the installed Edge; otherwise run `npx playwright install chromium` once
+cd web; $env:E2E_BASE_URL = "http://localhost:3200"; $env:E2E_EMAIL = "demo@example.com"; $env:E2E_PASSWORD = "<the demo password>"; $env:E2E_BROWSER_CHANNEL = "msedge"; npm run e2e
+```
+
+Without `E2E_EMAIL` / `E2E_PASSWORD` only the public-page tests run.
 
 Docker: `docker compose up --build` also builds and starts `web` on port 3000 (multi-stage `web/Dockerfile`, Next.js standalone
 output, non-root user). The compose file sets `SESSION_COOKIE_SECURE=false` because localhost is plain http; behind HTTPS set
@@ -2409,6 +2483,36 @@ delivery log are lost. Business data is not touched.
   refuses to start with a malformed key), `INTEGRATIONS_CSV_ROOT`, and the sync limits.
 - `reference_type` `INTEGRATION` joins the system reference types clients cannot send.
 - Backups exclude `integrations` and `sync_runs`.
+
+### Upgrading to 3.12 (migration 0026)
+
+- **Back up first**, then `py -m alembic upgrade head`. `users` gains `token_version`, `failed_login_count` (both
+  `0`) and `locked_until` (empty); no backfill, nobody is signed out (tokens without a version count as 0).
+  `py -m alembic downgrade 0025` drops the three columns.
+- **Python dependencies are locked** (`requirements.lock`, `requirements-dev.lock`, with hashes, for Python 3.12 on
+  every platform). Install with `pip install --require-hashes -r requirements.lock` (the Dockerfile and CI do).
+  After changing `requirements.txt` / `requirements-dev.txt` regenerate both:
+  `uv pip compile requirements.txt --universal --python-version 3.12 --generate-hashes --no-header -o requirements.lock`
+  (same for `-dev`). Security floors: Starlette 1.3.1+ (its test client uses `httpx2`), dnspython 2.9.0,
+  certifi 2026.10.18+, Pillow 13+ (Streamlit 1.66+). SQLAlchemy stays below 2.1: 2.1 makes `postgresql://` load
+  psycopg 3, and the app ships psycopg2 (the API would fail to start).
+- **Behaviour changes**:
+  - SSO sign-in requires `exchange_challenge` (the web app sends it); the Streamlit dashboard no longer offers SSO.
+  - Per-account sign-in throttling (main app and supplier portal) and token versions, see [Security](#security).
+  - `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` above 60 now stops startup.
+  - `/docs`, `/redoc`, `/openapi.json` are off with `APP_ENV=production` (`API_DOCS_ENABLED=true` turns them on).
+  - Audit log queries are stored with sensitive values redacted; the privacy export CSV neutralises formulas.
+  - Shopify `shop/redact`, `customers/*` and `app/uninstalled` webhooks must name the same shop in the signed body
+    as in `X-Shopify-Shop-Domain` (else 400 `shop_mismatch`).
+  - `X-Forwarded-For` (with `TRUST_PROXY_HEADERS=true`) is read from the right; set `TRUSTED_PROXY_HOPS` if more
+    than one of your proxies appends to it.
+  - Backups keep `users.token_version` (not a credential), so access tokens revoked before a backup stay revoked
+    after a restore.
+  - The emissions report's default window ends on the UTC date, the same date purchase orders are stamped with
+    (on a server west of UTC, today's orders were missed in the evening).
+- **New settings**: `CLIENT_IP_SECRET` (API and web, same value, 32+ characters; recommended), `TRUSTED_PROXY_HOPS`
+  (API and web, default 1), `API_DOCS_ENABLED` (API). The web app's refresh grace cache is 5 seconds and bound to
+  the browser session.
 
 ### Upgrading to 3.11 (no migration)
 
@@ -3144,7 +3248,7 @@ downgrade, and builds a release package.
 
 ## API overview
 
-Interactive docs are at `/docs`.
+Interactive docs are at `/docs` (off when `APP_ENV=production` unless `API_DOCS_ENABLED=true`).
 
 | Area | Endpoints |
 |---|---|
@@ -3191,7 +3295,7 @@ Interactive docs are at `/docs`.
   - 11 customer pages are built. Not yet in the web app (still in the Streamlit dashboard): Alerts, Executive ROI, Purchasing workflow and approvals,
     Expiry risk, Bill of materials, Forecast accuracy, Scenarios, Supply network map (needs MapLibre GL JS and a CSP for map tiles), External signals,
     Landed cost and tariffs, ESG, Integrations, Security (MFA enrolment, SSO / SCIM administration) and Privacy.
-  - The CSP allows `'unsafe-inline'` scripts (Next.js bootstrap and the theme script); a per-request nonce would make every page dynamic and is a next step.
+  - The CSP allows `'unsafe-inline'` styles (React style attributes and chart libraries). Scripts need the per-request nonce.
   - The refresh single-flight cache is in memory: run one `web` instance or use sticky sessions, otherwise two instances can race a rotation (the API then
     revokes the session and the user signs in again; no data is lost).
   - Report endpoints without a response model are typed by hand (`web/lib/api/types.ts`); the base currency and exchange rates are managed in the API / Streamlit,
@@ -3311,8 +3415,10 @@ Interactive docs are at `/docs`.
     email are not used (roles come from SCIM groups or the config's default role).
   - Switching enforcement on ends refresh tokens at once, but access tokens already issued stay valid for their
     remaining lifetime (at most `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`).
-  - The dashboard cannot bind the SSO code with `exchange_challenge` (Streamlit loses its state across the
-    redirect); the code is single-use and lives 60 seconds.
+  - The Streamlit dashboard has no SSO sign-in (it cannot keep the `exchange_challenge` verifier across the
+    identity provider's redirect); SSO users use the web app.
+  - Self-registration does not verify the email address yet (planned with an email provider). Until then keep
+    `ALLOW_REGISTRATION=false` in production and create customer accounts yourself.
   - MFA is TOTP only (no WebAuthn / passkeys yet); the failure lock lives in the rate-limit storage (per process
     with `memory://`, shared with `redis://`).
   - SCIM: no bulk, sort or ETags; users are deactivated, never deleted; owner accounts are read-only.

@@ -10,6 +10,8 @@ export interface ProxyOptions {
   appOrigin: string | null;
   /** Trust X-Forwarded-For from a reverse proxy in front of this app (TRUST_PROXY_HEADERS). */
   trustProxy?: boolean;
+  /** How many X-Forwarded-For entries our own proxies add (TRUSTED_PROXY_HOPS). */
+  proxyHops?: number;
 }
 
 /** The request body, or "too_large" when it exceeds the limit (checked up front and while streaming). */
@@ -81,7 +83,7 @@ export async function handleProxy(
     search,
     headers: forwardRequestHeaders(request.headers),
     body,
-    clientIp: clientIp(request.headers, options.trustProxy ?? false),
+    clientIp: clientIp(request.headers, options.trustProxy ?? false, options.proxyHops ?? 1),
     signal: AbortSignal.timeout(timeoutFor(path)),
   });
 

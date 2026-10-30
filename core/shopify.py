@@ -395,6 +395,29 @@ def _day_of(payload: dict) -> Optional[date]:
         return None
 
 
+# Topics whose (signed) body names the shop: the header is not covered by the HMAC, so these destructive or
+# privacy topics must name the same shop in the body (a replayed body cannot be pointed at another shop).
+SHOP_IN_BODY = {"shop/redact": "shop_domain", "customers/redact": "shop_domain", "customers/data_request": "shop_domain",
+                "app/uninstalled": "myshopify_domain"}
+
+
+def body_names_other_shop(topic: str, body: bytes, shop: str) -> bool:
+    """True when a topic that names its shop in the signed body names another shop (or none)."""
+
+    key = SHOP_IN_BODY.get(topic)
+
+    if key is None:
+        return False
+
+    try:
+        payload = json.loads(body.decode("utf-8")) if body else {}
+    except (ValueError, UnicodeDecodeError):
+        return True
+
+    declared = payload.get(key) if isinstance(payload, dict) else None
+    return not isinstance(declared, str) or declared.strip().lower() != shop
+
+
 def handle_webhook(db: Session, headers: Dict[str, str], body: bytes) -> WebhookResult:
     """
     Verify and process one delivery (see the module docstring). 401: bad signature, 400: unreadable,
@@ -410,6 +433,9 @@ def handle_webhook(db: Session, headers: Dict[str, str], body: bytes) -> Webhook
 
     if not connector.valid_shop(shop):
         return WebhookResult(400, "invalid_shop")
+
+    if body_names_other_shop(topic, body, shop):
+        return WebhookResult(400, "shop_mismatch")
 
     rows = integrations_of_shop(db, shop)
 

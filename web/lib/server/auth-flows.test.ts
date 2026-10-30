@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACCESS_COOKIE, MFA_COOKIE, REFRESH_COOKIE, SSO_VERIFIER_COOKIE } from "./config";
-import { currentUser, login, logout, ssoDiscover, ssoExchange, verifyMfa } from "./auth-flows";
+import { currentUser, login, logout, register, ssoDiscover, ssoExchange, verifyMfa } from "./auth-flows";
 import { resetRefreshState } from "./session";
 import { fakeJar, jsonResponse, tokenBody } from "./testing";
 import { createHash } from "node:crypto";
@@ -77,6 +77,60 @@ describe("login", () => {
   it("reports an unreachable API as 502", async () => {
     fetchMock.mockRejectedValue(new Error("ECONNREFUSED"));
     expect((await login(fakeJar(), { email: "a@example.com", password: TEST_PW })).status).toBe(502);
+  });
+});
+
+describe("register", () => {
+  const input = { company_name: "  Acme   Parts ", email: "owner@acme.example", password: TEST_PW };
+
+  it("creates the account and keeps the tokens only in httpOnly cookies", async () => {
+    const jar = fakeJar();
+    const tokens = tokenBody(3);
+    fetchMock.mockResolvedValue(jsonResponse(tokens, 201));
+
+    const result = await register(jar, input);
+
+    expect(result.status).toBe(201);
+    expect(fetchMock.mock.calls[0]![0]).toBe("http://api.test:8000/auth/register");
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({ company_name: "Acme   Parts", email: "owner@acme.example", password: TEST_PW });
+    expect(JSON.stringify(result.body)).not.toContain("access-3");
+    expect(JSON.stringify(result.body)).not.toContain(tokens.refresh_token);
+    expect(jar.store.get(ACCESS_COOKIE)).toBe("access-3");
+  });
+
+  it("shows the API's password rule but never echoes the password", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ detail: [{ loc: ["body", "password"], msg: "Value error, Password must contain at least 10 characters, at least one number." }] }, 422),
+    );
+    const result = await register(fakeJar(), { ...input, password: "short-pw" });  // pragma: allowlist secret
+    expect(result.status).toBe(422);
+    expect(result.body.detail).toBe("Password must contain at least 10 characters, at least one number.");
+    expect(JSON.stringify(result)).not.toContain("short-pw");
+  });
+
+  it("maps other validation errors to fixed messages", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ detail: [{ loc: ["body", "email"], msg: "value is not a valid email address: <script>" }] }, 422));
+    expect((await register(fakeJar(), input)).body.detail).toBe("Enter a valid work email.");
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({ detail: [{ loc: ["body", "password"], msg: "<img src=x onerror=alert(1)>" }] }, 422));
+    expect((await register(fakeJar(), input)).body.detail).toBe("Choose a stronger password.");
+  });
+
+  it("passes the API's refusal through (duplicate email, sign-up disabled)", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "Self-registration is disabled." }, 403));
+    const disabled = await register(fakeJar(), input);
+    expect(disabled.status).toBe(403);
+    expect(disabled.body.detail).toBe("Self-registration is disabled.");
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "SQL error at line 4" }, 500));
+    expect((await register(fakeJar(), input)).status).toBe(502);
+  });
+
+  it("validates input before calling the API", async () => {
+    expect((await register(fakeJar(), { ...input, company_name: " " })).status).toBe(422);
+    expect((await register(fakeJar(), { ...input, email: "" })).status).toBe(422);
+    expect((await register(fakeJar(), { ...input, password: "x".repeat(200) })).status).toBe(422);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

@@ -1040,7 +1040,9 @@ def test_shopify_install_and_webhooks_are_isolated(client, company_a, company_b,
     assert sh.decrypted(b["id"]) == {"access_token": sh.TOKEN}
 
     # B's shop domain cannot be used to reach A's integration (and the reverse): each shop maps to its own company only.
-    assert sh.webhook(client, "app/uninstalled", {}, shop_domain=sh.OTHER_SHOP, webhook_id="iso-2").json()["outcome"] == "disconnected"
+    # 3.12: app/uninstalled must name its shop in the signed body (as Shopify sends it).
+    assert sh.webhook(client, "app/uninstalled", {"myshopify_domain": sh.OTHER_SHOP}, shop_domain=sh.OTHER_SHOP,
+                      webhook_id="iso-2").json()["outcome"] == "disconnected"
 
     with SessionLocal() as db:
         from database.models import Integration

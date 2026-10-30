@@ -2,6 +2,7 @@
 
 # API
 fastapi>=0.115
+starlette>=1.3.1    # security floor: FastAPI's ASGI framework (several advisories fixed in 1.0.1-1.3.1)
 uvicorn[standard]>=0.30
 pydantic[email]>=2.7
 python-dotenv>=1.0
@@ -10,7 +11,8 @@ slowapi>=0.1.9
 redis>=5.0          # shared rate-limit storage when RATE_LIMIT_STORAGE_URI=redis://...
 
 # Database
-SQLAlchemy>=2.0
+# 2.1 makes postgresql:// use psycopg 3 by default; we ship psycopg2, so stay on 2.0.x until the driver moves.
+SQLAlchemy>=2.0,<2.1
 psycopg2-binary>=2.9
 alembic>=1.13
 
@@ -25,7 +27,7 @@ joserfc==1.7.5      # JOSE / id_token verification (the Authlib project's JOSE l
 signxml==5.1.0      # SAML XML signature verification (lxml + cryptography, no xmlsec1 binary)
 lxml==6.1.3         # XML parsing for SAML (DTDs and entities disabled)
 pyotp==2.10.0       # TOTP MFA
-dnspython==2.8.0    # domain verification (TXT records)
+dnspython==2.9.0    # domain verification (TXT records); 2.9.0 fixes a published advisory
 
 # Analytics
 numpy>=1.26
@@ -34,12 +36,13 @@ numpy>=1.26
 ollama>=0.3
 
 # Dashboard
-streamlit>=1.36
+streamlit>=1.66     # 1.66 is the first release that accepts the fixed Pillow below
+pillow>=13.0.0      # security floor (installed with streamlit / matplotlib)
 pandas>=2.2
 plotly>=5.22
 requests>=2.32
 urllib3>=2.0        # webhook delivery to a pre-checked IP (installed with requests; listed as used directly)
-certifi>=2024.2     # CA bundle for webhook TLS verification (installed with requests)
+certifi>=2026.10.18 # CA bundle for webhook TLS verification (installed with requests); security floor
 openpyxl>=3.1
 
 # Observability (3.3). prometheus-client is used directly; OpenTelemetry and Sentry are imported lazily, only

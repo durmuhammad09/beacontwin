@@ -157,6 +157,10 @@ REDACTED_COLUMNS = {
 # ...and, as a safety net, any column whose name looks like a credential.
 SENSITIVE_COLUMN = re.compile(r"(password|passwd|secret|token|jti|hash|api_?key)", re.IGNORECASE)
 
+# Matches the pattern but is not a credential. users.token_version (0026) must survive a restore: reset to 0,
+# access tokens revoked before the backup would be accepted again until they expire.
+KEPT_COLUMNS = {"users": frozenset({"token_version"})}
+
 KEY_HINT = (
     'generate one with: py -c "from cryptography.fernet import Fernet; '
     'print(Fernet.generate_key().decode())"'
@@ -172,6 +176,9 @@ class BackupError(RuntimeError):
 # ============================================================
 
 def is_sensitive_column(table: str, column: str) -> bool:
+    if column in KEPT_COLUMNS.get(table, ()):
+        return False
+
     return column in REDACTED_COLUMNS.get(table, ()) or bool(SENSITIVE_COLUMN.search(column))
 
 

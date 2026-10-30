@@ -92,8 +92,10 @@ def validate_int_setting(name: str, value, default: int, minimum: int, maximum: 
 
 JWT_ALGORITHM = validate_jwt_algorithm(os.getenv("JWT_ALGORITHM"))
 
+# At most an hour (3.12; was 24 hours): an access token is checked against the user's token version on every
+# request, but a short life still limits what a stolen token is worth.
 JWT_ACCESS_TOKEN_EXPIRE_MINUTES = validate_int_setting(
-    "JWT_ACCESS_TOKEN_EXPIRE_MINUTES", os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES"), 30, 1, 1440
+    "JWT_ACCESS_TOKEN_EXPIRE_MINUTES", os.getenv("JWT_ACCESS_TOKEN_EXPIRE_MINUTES"), 30, 1, 60
 )
 JWT_REFRESH_TOKEN_EXPIRE_DAYS = validate_int_setting(
     "JWT_REFRESH_TOKEN_EXPIRE_DAYS", os.getenv("JWT_REFRESH_TOKEN_EXPIRE_DAYS"), 7, 1, 90
@@ -104,13 +106,21 @@ class TokenError(Exception):
     """Raised for any invalid, expired or wrong-type token."""
 
 
-def create_access_token(user_id: int, company_id: int, role: str) -> str:
+def token_version(payload: dict) -> int:
+    """The user's token version a token was issued under (tokens from before 3.12 carry none: version 0)."""
+
+    value = payload.get("ver", 0)
+    return value if isinstance(value, int) and not isinstance(value, bool) else -1
+
+
+def create_access_token(user_id: int, company_id: int, role: str, version: int = 0) -> str:
     now = datetime.now(timezone.utc)
 
     payload = {
         "sub": str(user_id),
         "company_id": company_id,
         "role": role,
+        "ver": version,
         "type": "access",
         "iat": now,
         "exp": now + timedelta(minutes=JWT_ACCESS_TOKEN_EXPIRE_MINUTES),
@@ -119,7 +129,7 @@ def create_access_token(user_id: int, company_id: int, role: str) -> str:
     return jwt.encode(payload, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
 
 
-def create_refresh_token(user_id: int, company_id: int) -> tuple:
+def create_refresh_token(user_id: int, company_id: int, version: int = 0) -> tuple:
     """
     Returns (token, jti, expires_at) so the caller can persist jti.
     """
@@ -131,6 +141,7 @@ def create_refresh_token(user_id: int, company_id: int) -> tuple:
     payload = {
         "sub": str(user_id),
         "company_id": company_id,
+        "ver": version,
         "type": "refresh",
         "jti": jti,
         "iat": now,

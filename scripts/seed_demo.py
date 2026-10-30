@@ -335,7 +335,8 @@ def main() -> int:
                         currency="USD",
                         order_date=today - timedelta(days=2),
                         expected_date=today + timedelta(days=max(int(supplier.lead_time) - 2, 1)),
-                        status="OPEN",
+                        # Already placed with the supplier (3.9 workflow; "OPEN" before 3.9).
+                        status="SENT",
                     )
                 )
 

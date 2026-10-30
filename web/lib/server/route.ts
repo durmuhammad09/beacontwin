@@ -2,7 +2,7 @@ import "server-only";
 import type { NextResponse } from "next/server";
 import type { FlowResult } from "./auth-flows";
 import { clientIp } from "./client-ip";
-import { trustProxyHeaders } from "./config";
+import { trustedProxyHops, trustProxyHeaders } from "./config";
 import { csrfGuard } from "./guard";
 import { json, problem, readJsonObject } from "./http";
 import { nextCookieJar } from "./jar";
@@ -24,7 +24,7 @@ export function postFlow(
       input = parsed;
     }
 
-    const result = await flow(await nextCookieJar(), input, clientIp(request.headers, trustProxyHeaders()));
+    const result = await flow(await nextCookieJar(), input, clientIp(request.headers, trustProxyHeaders(), trustedProxyHops()));
     return json(result.body, result.status, result.headers);
   };
 }

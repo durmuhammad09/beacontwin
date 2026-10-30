@@ -10,6 +10,7 @@ table added later is covered without touching this file.
 import io
 import json
 import zipfile
+from decimal import Decimal
 from datetime import timedelta
 from uuid import uuid4
 
@@ -268,6 +269,17 @@ def test_export_is_complete_and_holds_no_secrets(client, world):
     with SessionLocal() as db:
         row = db.query(AuditLog).filter(AuditLog.action == "PRIVACY_EXPORT").one()
         assert row.company_id == cid and "@" not in (row.details or "")
+
+
+def test_export_csv_neutralises_spreadsheet_formulas():
+    """Synced or user-typed text such as '=HYPERLINK(...)' must not run when the owner opens the CSV in Excel."""
+
+    for text in ("=HYPERLINK(\"http://x\",\"y\")", "+1+1", "-2+3", "@SUM(A1)", "\tcmd", "\rcmd"):
+        assert privacy._csv_value(text) == "'" + text
+
+    assert privacy._csv_value("Hex Bolt M8") == "Hex Bolt M8"
+    assert privacy._csv_value(-5) == -5 and privacy._csv_value(Decimal("-1.5")) == "-1.5"  # numbers stay numbers
+    assert privacy._csv_value({"a": "=x"}) == '{"a":"=x"}'
 
 
 def test_export_and_deletion_are_owner_only_and_never_an_api_key(client, world, monkeypatch):

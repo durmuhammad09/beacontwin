@@ -1,4 +1,4 @@
-import { appOrigin, maxBodyBytes, trustProxyHeaders } from "@/lib/server/config";
+import { appOrigin, maxBodyBytes, trustedProxyHops, trustProxyHeaders } from "@/lib/server/config";
 import { nextCookieJar } from "@/lib/server/jar";
 import { handleProxy } from "@/lib/server/proxy";
 
@@ -8,7 +8,12 @@ type Context = { params: Promise<{ path: string[] }> };
 
 async function handle(request: Request, context: Context): Promise<Response> {
   const { path } = await context.params;
-  return handleProxy(request, path, await nextCookieJar(), { maxBodyBytes: maxBodyBytes(), appOrigin: appOrigin(), trustProxy: trustProxyHeaders() });
+  return handleProxy(request, path, await nextCookieJar(), {
+    maxBodyBytes: maxBodyBytes(),
+    appOrigin: appOrigin(),
+    trustProxy: trustProxyHeaders(),
+    proxyHops: trustedProxyHops(),
+  });
 }
 
 export const GET = handle;

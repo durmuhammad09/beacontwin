@@ -45,6 +45,7 @@ from core.emission_factors import FactorTable, norm_category
 from core.landed_cost import LandedCostEngine
 from core.money import ZERO, dec, q4
 from database.models import PO_PLACED_STATUSES, Location, Product, PurchaseOrder, Supplier, SupplierLane
+from database.session import utcnow
 from signals.geo import haversine_km
 
 
@@ -361,7 +362,7 @@ def _row(acc: _Acc, total_kg: Decimal, extra: dict) -> dict:
 
 
 def _check_window(date_from: Optional[date], date_to: Optional[date]) -> Tuple[date, date]:
-    end = date_to or date.today()
+    end = date_to or utcnow().date()  # purchase orders are dated in UTC (po_workflow._today)
     start = date_from or end - timedelta(days=364)
 
     if start > end:
@@ -591,7 +592,7 @@ def switch_options(
     company's product or location.
     """
 
-    on = on or date.today()
+    on = on or utcnow().date()
     detour = check_detour(detour_factor)
     product = services.get_product(db, company_id, product_id)
     ctx = _Context(db, company_id, detour)

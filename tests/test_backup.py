@@ -213,6 +213,8 @@ def test_backup_file_contains_no_credentials(client, fernet, tmp_path):
         "supplier_contacts": ["invite_token_hash", "password_hash"],
     }
     assert "password_hash" not in backup["header"]["columns"]["users"]
+    # 3.12: token_version is not a credential and survives a restore (revoked access tokens stay revoked).
+    assert "token_version" in backup["tables"]["users"][0]
 
 
 def test_every_table_is_backed_up_or_explicitly_excluded():

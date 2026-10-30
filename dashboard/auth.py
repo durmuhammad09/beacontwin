@@ -23,22 +23,6 @@ def render_login() -> None:
             unsafe_allow_html=True,
         )
 
-        # 3.1: back from the identity provider (one-time code in the URL, never a token).
-        params = st.query_params
-
-        if params.get("sso_code"):
-            code = params.get("sso_code")
-            st.query_params.clear()
-
-            try:
-                api.sso_exchange(code)
-                st.rerun()
-            except api.ApiError as exc:
-                api.show_error(exc)
-
-        if params.get("sso_error"):
-            st.error(f"Single sign-on did not complete ({params.get('sso_error')}). Try again or contact your administrator.")
-
         # 3.1: second step for users with MFA.
         if api.mfa_pending():
             _render_mfa_step()
@@ -121,20 +105,9 @@ def _render_mfa_step() -> None:
 
 
 def _render_sso() -> None:
-    st.caption("If your company signs in with Microsoft Entra ID, Okta, Google Workspace or another identity provider.")
-
-    with st.form("sso_form"):
-        email = st.text_input("Work email")
-        submitted = st.form_submit_button("Continue", type="primary", width="stretch")
-
-    if submitted and email.strip():
-        try:
-            found = api.sso_discover(email.strip())
-        except api.ApiError as exc:
-            api.show_error(exc)
-            return
-
-        if found.get("sso") and found.get("start_url"):
-            st.link_button("Continue to your identity provider", found["start_url"], type="primary", width="stretch")
-        else:
-            st.info("Single sign-on is not set up for this email domain. Sign in with your password instead.")
+    # 3.12: SSO sign-in binds the one-time code to the browser that started it (an S256 challenge kept in a cookie),
+    # which this internal tool cannot hold across the identity provider's redirect. SSO users sign in on the web app.
+    st.info(
+        "Single sign-on (Microsoft Entra ID, Okta, Google Workspace and others) is available in the BeaconTwin web app. "
+        "This internal dashboard accepts password sign-in only."
+    )

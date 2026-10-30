@@ -1,6 +1,7 @@
 // The sign-in flows of the BFF, independent of Next.js (so they can be unit tested with a fake cookie jar).
 import { createHash, randomBytes } from "node:crypto";
-import { MFA_COOKIE, REFRESH_COOKIE, SSO_VERIFIER_COOKIE, apiBaseUrl } from "./config";
+import { clientIpHeaders } from "./client-ip";
+import { MFA_COOKIE, REFRESH_COOKIE, SSO_VERIFIER_COOKIE, apiBaseUrl, clientIpSecret } from "./config";
 import { safeDetail, str } from "./http";
 import {
   authedFetch,
@@ -25,7 +26,7 @@ async function postJson(path: string, payload: unknown, ip?: string): Promise<{ 
   try {
     const response = await fetch(`${apiBaseUrl()}/${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json", ...(ip ? { "x-forwarded-for": ip } : {}) },
+      headers: { "content-type": "application/json", accept: "application/json", ...clientIpHeaders(ip, clientIpSecret()) },
       body: JSON.stringify(payload),
       cache: "no-store",
       redirect: "manual",
@@ -80,6 +81,44 @@ export async function login(jar: CookieJar, input: Record<string, unknown>, ip?:
   if (!isTokenResponse(body)) return UNAVAILABLE;
   setSession(jar, body);
   return { status: 200, body: { user: body.user } };
+}
+
+/** A safe message for a 422 from /auth/register. Only the password rule text (written by the API) is passed through. */
+function registerValidationMessage(body: unknown): string {
+  const errors = body && typeof body === "object" && Array.isArray((body as { detail?: unknown }).detail) ? ((body as { detail: unknown[] }).detail) : [];
+  for (const error of errors) {
+    if (!error || typeof error !== "object") continue;
+    const loc = Array.isArray((error as { loc?: unknown }).loc) ? (error as { loc: unknown[] }).loc : [];
+    const field = loc[loc.length - 1];
+    if (field === "email") return "Enter a valid work email.";
+    if (field === "company_name") return "Enter your company name (2 to 200 characters).";
+    if (field === "password") {
+      const msg = (error as { msg?: unknown }).msg;
+      const text = typeof msg === "string" ? msg.replace(/^Value error, /, "") : "";
+      return /^Password must contain [a-z0-9 ,]+\.$/i.test(text) ? text : "Choose a stronger password.";
+    }
+  }
+  return "Please check the details you entered.";
+}
+
+/** Self-service sign-up: creates the company and its owner, then signs in (tokens only in httpOnly cookies). */
+export async function register(jar: CookieJar, input: Record<string, unknown>, ip?: string): Promise<FlowResult> {
+  const companyName = str(typeof input.company_name === "string" ? input.company_name.trim() : input.company_name, 2, 200);
+  const email = str(input.email, 3, 320);
+  const password = str(input.password, 1, 128);
+  if (!companyName || !email || !password) return { status: 422, body: { detail: "Enter your company name, work email and a password." } };
+
+  const result = await postJson("auth/register", { company_name: companyName, email, password }, ip);
+  if (!result) return UNAVAILABLE;
+  if (result.response.status === 422) return { status: 422, body: { detail: registerValidationMessage(result.body) } };
+  if (!result.response.ok) {
+    const failed = failure(result.response, result.body);
+    return failed.status === 400 || failed.status === 403 ? { ...failed, body: { detail: safeDetail(result.body, "Sign-up failed.") } } : failed;
+  }
+
+  if (!isTokenResponse(result.body)) return UNAVAILABLE;
+  setSession(jar, result.body);
+  return { status: 201, body: { user: result.body.user } };
 }
 
 /** Second sign-in step: the authenticator code (or a recovery code) plus the mfa token kept in the cookie. */

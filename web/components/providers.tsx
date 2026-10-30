@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ApiError } from "@/lib/api/errors";
 
@@ -18,10 +19,24 @@ export function makeQueryClient(): QueryClient {
   });
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
+/** The public website and the sign-in pages always use the light brand look; the app follows the user's choice. */
+export function isBrandPage(pathname: string | null): boolean {
+  return pathname === "/" || pathname === "/login" || pathname === "/signup" || !!pathname?.startsWith("/sso/");
+}
+
+/** `nonce` is the request's CSP nonce: the theme's inline script needs it to run. */
+export function Providers({ children, nonce }: { children: React.ReactNode; nonce?: string }) {
   const [client] = useState(makeQueryClient);
+  const pathname = usePathname();
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+      forcedTheme={isBrandPage(pathname) ? "light" : undefined}
+      nonce={nonce}
+    >
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     </ThemeProvider>
   );
