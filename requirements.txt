@@ -1,54 +1,54 @@
 # Runtime dependencies. Development tools are in requirements-dev.txt.
 
 # API
-fastapi>=0.115
-starlette>=1.3.1    # security floor: FastAPI's ASGI framework (several advisories fixed in 1.0.1-1.3.1)
-uvicorn[standard]>=0.30
-pydantic[email]>=2.7
-python-dotenv>=1.0
-tzdata>=2024.1      # IANA timezone database for location timezones (needed on Windows / slim images)
-slowapi>=0.1.9
-redis>=5.0          # shared rate-limit storage when RATE_LIMIT_STORAGE_URI=redis://...
+fastapi>=0.162.0
+starlette>=1.10.0    # security floor: FastAPI's ASGI framework (several advisories fixed in 1.0.1-1.3.1)
+uvicorn[standard]>=0.54.0
+pydantic[email]>=2.14.1
+python-dotenv>=1.2.4
+tzdata>=2026.5      # IANA timezone database for location timezones (needed on Windows / slim images)
+slowapi>=0.1.10
+redis>=8.1.0          # shared rate-limit storage when RATE_LIMIT_STORAGE_URI=redis://...
 
 # Database
 # 2.1 makes postgresql:// use psycopg 3 by default; we ship psycopg2, so stay on 2.0.x until the driver moves.
-SQLAlchemy>=2.0,<2.1
-psycopg2-binary>=2.9
-alembic>=1.13
+SQLAlchemy>=2.1.6,<2.2
+psycopg2-binary>=2.9.13
+alembic>=1.20.1
 
 # Security
-PyJWT>=2.8
-pwdlib[argon2]>=0.2
-cryptography>=42    # encrypted backups (scripts/backup_db.py)
+PyJWT>=2.15.1
+pwdlib[argon2]>=0.3.1
+cryptography>=50.0.2    # encrypted backups (scripts/backup_db.py)
 
 # SSO / MFA / SCIM (3.1). Pinned: security-critical parsers and verifiers, upgrade deliberately.
 Authlib==1.9.1      # OIDC helpers (PKCE)
-joserfc==1.7.6      # JOSE / id_token verification (the Authlib project's JOSE library)
-signxml==5.1.0      # SAML XML signature verification (lxml + cryptography, no xmlsec1 binary)
+joserfc==1.7.7      # JOSE / id_token verification (the Authlib project's JOSE library)
+signxml==5.2.0      # SAML XML signature verification (lxml + cryptography, no xmlsec1 binary)
 lxml==6.1.3         # XML parsing for SAML (DTDs and entities disabled)
 pyotp==2.10.0       # TOTP MFA
 dnspython==2.9.0    # domain verification (TXT records); 2.9.0 fixes a published advisory
 
 # Analytics
-numpy>=1.26
+numpy>=2.4.6
 
 # AI (optional local LLM narration; the rule engine works without it)
-ollama>=0.3
+ollama>=0.6.3
 
 # Dashboard
-streamlit>=1.66     # 1.66 is the first release that accepts the fixed Pillow below
+streamlit>=1.66.1     # 1.66 is the first release that accepts the fixed Pillow below
 pillow>=13.0.0      # security floor (installed with streamlit / matplotlib)
-pandas>=2.2
-plotly>=5.22
-requests>=2.32
-urllib3>=2.0        # webhook delivery to a pre-checked IP (installed with requests; listed as used directly)
-certifi>=2026.10.18 # CA bundle for webhook TLS verification (installed with requests); security floor
-openpyxl>=3.1
+pandas>=3.1.0
+plotly>=7.1.0
+requests>=2.34.2
+urllib3>=2.8.0        # webhook delivery to a pre-checked IP (installed with requests; listed as used directly)
+certifi>=2026.10.23 # CA bundle for webhook TLS verification (installed with requests); security floor
+openpyxl>=3.1.5
 
 # Observability (3.3). prometheus-client is used directly; OpenTelemetry and Sentry are imported lazily, only
 # when OTEL_ENABLED / SENTRY_DSN are set (the app starts without them). Pinned: they sit in the request path.
 prometheus-client==0.26.0
-sentry-sdk==2.72.0
+sentry-sdk==2.73.0
 opentelemetry-api==1.45.1
 opentelemetry-sdk==1.45.1
 opentelemetry-exporter-otlp-proto-http==1.45.1
@@ -56,4 +56,4 @@ opentelemetry-instrumentation-fastapi==0.66b1
 opentelemetry-instrumentation-sqlalchemy==0.66b1
 opentelemetry-instrumentation-requests==0.66b1
 # Offsite backup copy (scripts/backup_db.py with BACKUP_S3_BUCKET); imported only there.
-boto3>=1.35
+boto3>=1.43.120
