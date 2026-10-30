@@ -11,4 +11,4 @@ pre-commit>=3.7
 detect-secrets>=1.5
 # Security floors for tools installed with pre-commit (published advisories in older versions)
 filelock>=4.2.1
-virtualenv>=21.14.9
+virtualenv>=21.15.0
