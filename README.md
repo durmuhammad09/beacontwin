@@ -1884,14 +1884,19 @@ files for other uses (slides, email, social) are in `web/public/brand/` (`beacon
 | Route | Who | What |
 |---|---|---|
 | `/` | everyone (signed-in users go to `/overview`) | Public home page: features, how it works, security, pricing |
+| `/pk` | everyone | Pakistan page (3.12): prices in PKR (excluding sales tax), yearly price (10 months), the founding-customer offer, free data import, bank-transfer payment, WhatsApp and email contact |
 | `/signup` | signed-out visitors | Self-service trial: company name, work email, password. Creates the company and its OWNER through `POST /api/auth/register` (BFF → `POST /auth/register`; tokens only in httpOnly cookies) and opens the app, or (3.12, `REQUIRE_EMAIL_VERIFICATION=true`) shows "Check your email" with a "Resend email" button. The API's `ALLOW_REGISTRATION=false` turns it off (the page then shows "Self-registration is disabled.") |
 | `/verify-email` | everyone | The emailed confirmation link (3.12): removes the token from the address bar, confirms it through `POST /api/auth/verify-email` (sets the session cookies like sign-in) and opens `/overview` |
 | `/login` | signed-out visitors | Sign-in (password, MFA, SSO). An unconfirmed owner sees "Verify your email address first" and a "Resend email" button (`POST /api/auth/resend-verification`) |
 | `/overview` and the app pages | signed-in users | The application (it used to live at `/`) |
 
 The public pages and the sign-in pages always use the light theme; inside the app users choose light, dark or system.
-Plan limits on the pricing section mirror the seeded plans. **Prices and the sales mailbox are set in `web/lib/marketing.ts`**
-(`monthlyPriceUsd`, `SALES_EMAIL`); until they are set the page shows "On request" and sends "Talk to sales" to the free trial.
+Plan limits on the pricing section mirror the seeded plans. **Prices and contacts are set in `web/lib/marketing.ts`**:
+`monthlyPrice` per plan and currency (`USD` for the main site, `PKR` for `/pk`; null shows "On request"), `priceFrom` for a
+negotiated starting price, `ANNUAL_MONTHS_PAID`, `FOUNDING_OFFER`, `SALES_EMAIL`, `SALES_WHATSAPP` and `COMPANY_LOCATION`.
+Each page shows only its own currency: the main site never shows PKR prices. USD prices are not published yet.
+The Pakistan page offers payment by bank transfer against an invoice (many local companies have no card for an online
+checkout). There is no operator tool yet to put such a company on a paid plan: until there is, it stays on its trial.
 
 ### Pages
 

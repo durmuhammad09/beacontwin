@@ -2,17 +2,11 @@ import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { SiteLinks } from "@/components/marketing/site-links";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { robots: { index: true, follow: true } };
-
-const LINKS = [
-  { href: "/#features", label: "Features" },
-  { href: "/#how-it-works", label: "How it works" },
-  { href: "/#security", label: "Security" },
-  { href: "/#pricing", label: "Pricing" },
-];
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -25,15 +19,10 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
           <Link href="/" className="rounded-md" aria-label="BeaconTwin home">
             <Logo />
           </Link>
-          <ul className="hidden flex-1 justify-center gap-8 text-[15px] font-medium md:flex">
-            {LINKS.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className="rounded-sm text-foreground/80 hover:text-primary">
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <SiteLinks
+            className="hidden flex-1 justify-center gap-8 text-[15px] font-medium md:flex"
+            linkClassName="rounded-sm text-foreground/80 hover:text-primary"
+          />
           <div className="ml-auto flex items-center gap-2 md:ml-0">
             <Link href="/login" className={cn(buttonVariants({ variant: "ghost" }), "hidden sm:inline-flex")}>
               Sign in
@@ -56,20 +45,13 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
             <Logo className="text-base" markClassName="size-7" />
             <p>© {new Date().getFullYear()} BeaconTwin. All rights reserved.</p>
           </div>
-          <ul className="flex flex-wrap gap-6">
-            {LINKS.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className="rounded-sm hover:text-primary">
-                  {link.label}
-                </Link>
-              </li>
-            ))}
+          <SiteLinks className="flex flex-wrap gap-6" linkClassName="rounded-sm hover:text-primary">
             <li>
               <Link href="/login" className="rounded-sm hover:text-primary">
                 Sign in
               </Link>
             </li>
-          </ul>
+          </SiteLinks>
         </div>
       </footer>
     </div>

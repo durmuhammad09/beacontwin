@@ -21,8 +21,9 @@ describe("route guard", () => {
     expect(call("/login?next=%2Fforecast", "scdt_at=abc").headers.get("location")).toBe("https://web.test/forecast");
   });
 
-  it("treats the home page, login, sign-up, SSO callback and email confirmation as public", () => {
+  it("treats the home page, the Pakistan page, login, sign-up, SSO callback and email confirmation as public", () => {
     expect(call("/").headers.get("location")).toBeNull();
+    expect(call("/pk").headers.get("location")).toBeNull();
     expect(call("/login").headers.get("location")).toBeNull();
     expect(call("/signup").headers.get("location")).toBeNull();
     expect(call("/sso/callback?code=x").headers.get("location")).toBeNull();
@@ -32,6 +33,7 @@ describe("route guard", () => {
   it("sends signed-in users from the home page and sign-up straight into the app", () => {
     expect(call("/", "scdt_at=abc").headers.get("location")).toBe("https://web.test/overview");
     expect(call("/signup", "scdt_rt=abc").headers.get("location")).toBe("https://web.test/overview");
+    expect(call("/pk", "scdt_at=abc").headers.get("location")).toBeNull(); // prices stay readable when signed in
   });
 
   it("routes the API's SSO redirect (/?sso_code=...) to the callback, and errors to /login", () => {

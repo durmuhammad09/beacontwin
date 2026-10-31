@@ -5,8 +5,8 @@ import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/cookie-names";
 import { makeNonce, pageCsp } from "@/lib/csp";
 import { APP_HOME, safeNext } from "@/lib/safe-redirect";
 
-/** Public pages: the marketing home page, sign-in, sign-up, the SSO landing page and the email confirmation link. */
-const PUBLIC_PATHS = ["/login", "/signup", "/sso/callback", "/verify-email"];
+/** Public pages: the marketing home and Pakistan pages, sign-in, sign-up, the SSO landing page and the email confirmation link. */
+const PUBLIC_PATHS = ["/pk", "/login", "/signup", "/sso/callback", "/verify-email"];
 /** Pages a signed-in user skips (straight into the app). */
 const SIGNED_OUT_ONLY = ["/", "/login", "/signup"];
 
