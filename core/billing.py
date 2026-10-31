@@ -17,13 +17,17 @@ Rules
   company: by the provider subscription id we stored, or, for the first
   event of a new subscription, by the company id AND the random
   checkout_ref we put on the checkout ourselves.
+- 3.12: a plan paid outside the provider (bank transfer against an
+  invoice) is set by the operator (scripts/set_plan.py) and runs until a
+  date; after it the workspace is read-only, like an expired trial.
 """
 
 import hmac
+import json
 import logging
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Optional
 
 from sqlalchemy import func
@@ -34,7 +38,7 @@ from billing import config as billing_config
 from billing import get_provider
 from billing.base import ProviderEvent
 from core.errors import ConflictError, NotFoundError, PaymentRequiredError
-from database.models import BillingEvent, Location, Plan, Product, Subscription, UsageCounter, User
+from database.models import AuditLog, BillingEvent, Company, Location, Plan, Product, Subscription, UsageCounter, User
 from database.session import utcnow
 
 
@@ -202,7 +206,11 @@ def start_subscription(db: Session, company_id: int, now: Optional[datetime] = N
 
 
 def effective_status(subscription: Optional[Subscription], now: Optional[datetime] = None) -> str:
-    """The stored status, except that our own trial reads 'expired' once it is over."""
+    """
+    The stored status, except that our own trial reads 'expired' once it is
+    over, and so does a plan paid outside the provider once its paid period
+    is over. (Our rows without an end date, such as UNLIMITED, never expire.)
+    """
 
     if subscription is None:
         return "active"
@@ -214,6 +222,14 @@ def effective_status(subscription: Optional[Subscription], now: Optional[datetim
         and subscription.provider == "none"
         and subscription.trial_ends_at is not None
         and subscription.trial_ends_at <= now
+    ):
+        return "expired"
+
+    if (
+        subscription.status == "active"
+        and subscription.provider == "none"
+        and subscription.current_period_end is not None
+        and subscription.current_period_end <= now
     ):
         return "expired"
 
@@ -526,6 +542,103 @@ def portal_url(db: Session, company_id: int) -> str:
     return get_provider(config).create_portal(
         customer_id=subscription.provider_customer_id, subscription_id=subscription.provider_subscription_id,
     )
+
+
+# ============================================================
+# OPERATOR ACTIONS (scripts/set_plan.py)
+# ============================================================
+
+MANUAL_PLAN_ACTION = "BILLING_MANUAL_PLAN"
+
+
+def find_company(db: Session, ref: str) -> Company:
+    """A company by id ("12") or by its exact name."""
+
+    ref = ref.strip()
+    company = db.get(Company, int(ref)) if ref.isdigit() else db.query(Company).filter(Company.name == ref).first()
+
+    if company is None:
+        raise NotFoundError(f"No company {ref!r}.")
+
+    return company
+
+
+def set_manual_plan(
+    db: Session,
+    company_id: int,
+    plan_code: str,
+    paid_until: date,
+    seats: Optional[int] = None,
+    note: Optional[str] = None,
+    now: Optional[datetime] = None,
+) -> Subscription:
+    """
+    Put a company on a plan paid outside the payment provider (bank transfer
+    against an invoice), up to and including `paid_until` (UTC). After that
+    day the workspace is read-only until the operator extends it or the owner
+    buys a plan online. Refused while a provider subscription is running: its
+    webhooks would overwrite the plan, and the customer would pay twice.
+    Writes an audit log entry and commits.
+    """
+
+    config = billing_config.load()
+
+    if not config.enabled:
+        raise ConflictError(f"{DISABLED} Plans are not enforced, so there is nothing to set.")
+
+    now = now or utcnow()
+    ensure_default_plans(db)
+
+    if db.get(Company, company_id) is None:
+        raise NotFoundError(f"No company {company_id}.")
+
+    plan = db.get(Plan, plan_code)
+
+    if plan is None or not plan.is_public:
+        choices = ", ".join(p["code"] for p in list_plans(db))
+        raise NotFoundError(f"Unknown plan {plan_code!r}. Choose one of: {choices}.")
+
+    ends = datetime.combine(paid_until + timedelta(days=1), time.min)  # the end of the paid day (UTC, naive like utcnow)
+
+    if ends <= now:
+        raise ConflictError(f"The paid period must end today or later, not on {paid_until.isoformat()}.")
+
+    if seats is not None and seats < 1:
+        raise ConflictError("Seats must be at least 1.")
+
+    subscription = get_subscription(db, company_id, lock=True) or start_subscription(db, company_id, now)
+
+    if subscription.provider != "none" and subscription.provider_subscription_id and subscription.status in LIVE_STATUSES:
+        raise ConflictError(
+            f"This company has a running {subscription.provider} subscription. Change or cancel it there first."
+        )
+
+    before = {
+        "plan": subscription.plan_code,
+        "status": effective_status(subscription, now),
+        "provider": subscription.provider,
+        "current_period_end": subscription.current_period_end.isoformat() if subscription.current_period_end else None,
+    }
+
+    subscription.provider = "none"
+    subscription.provider_subscription_id = None  # an ended provider subscription; its webhooks no longer match
+    subscription.plan_code = plan.code
+    subscription.status = "active"
+    subscription.current_period_end = ends
+    subscription.seats = seats
+
+    details = {
+        "before": before,
+        "after": {"plan": plan.code, "status": "active", "provider": "none", "current_period_end": ends.isoformat(), "seats": seats},
+        "note": (note or "")[:500] or None,
+    }
+    db.add(AuditLog(
+        company_id=company_id, user_id=None, action=MANUAL_PLAN_ACTION, method="CLI", path="scripts/set_plan.py",
+        details=json.dumps(details), created_at=now,
+    ))
+    db.commit()
+    logger.info("Manual plan set: company=%s plan=%s until=%s", company_id, plan.code, paid_until.isoformat())
+    return subscription
 
 
 # ============================================================

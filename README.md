@@ -803,7 +803,8 @@ plan's included users.
   per calendar month (UTC). Bulk imports are checked before anything is written. Inactive locations
   count; deactivated users do not. The check locks the company's subscription row, so two requests
   cannot both take the last slot.
-- **Read-only mode** applies when our trial is over, or the provider subscription is `paused`,
+- **Read-only mode** applies when our trial is over, a plan paid by invoice has passed its last paid
+  day (see below), or the provider subscription is `paused`,
   `expired` (Stripe `unpaid`), or `canceled` and its paid period has ended. Every write (POST, PUT,
   PATCH, DELETE) of that company then returns **402**, except sign-in/out, password change, the
   `/billing` endpoints and the compute-only POSTs (`/forecast`, `/simulate-scenario`,
@@ -824,6 +825,25 @@ plan's included users.
 | `POST /billing/checkout` `{"plan_code": "GROWTH", "seats": 1}` | Hosted checkout URL. With a running subscription, the plan is changed at the provider instead (prorated) and confirmed by its webhook |
 | `GET /billing/portal` | Customer-portal URL (payment method, invoices, cancel) |
 | `POST /billing/webhooks/{paddle\|stripe}` | Provider webhook (no JWT; signature-verified) |
+
+**Plans paid by invoice (3.12).** Customers who pay by bank transfer against an invoice (common in
+Pakistan, where many companies have no card for an online checkout) are put on a plan by the operator,
+up to and including their last paid day (UTC). After that day the workspace is read-only, exactly like
+an expired trial, until you extend it or the owner buys a plan online. Billing must be on
+(`BILLING_PROVIDER=paddle` or `stripe`); with billing off nothing is limited, so there is nothing to set.
+
+```bash
+py scripts/set_plan.py --company "Acme Traders" --show
+py scripts/set_plan.py --company "Acme Traders" --plan GROWTH --until 2027-01-31 --note "Invoice 2026-014, paid"
+py scripts/set_plan.py --company 12 --plan STARTER --until 2027-10-31 --seats 5   # id or exact name
+```
+
+- Run it again with a later `--until` when the next invoice is paid. The owner sees the plan and the
+  period end on the **Billing** page.
+- Refused while the company has a running Paddle or Stripe subscription (its webhooks would overwrite
+  the plan, and the customer would pay twice): change or cancel that one first.
+- Every change is written to the audit log (`BILLING_MANUAL_PLAN`, with the plan and period before and
+  after and your `--note`).
 
 Provider errors return 502 with a generic message. The dashboard page **Billing** (owners only) shows
 the plan, status, usage bars and **Choose plan** / **Manage billing** buttons, which open the
@@ -1896,7 +1916,7 @@ Plan limits on the pricing section mirror the seeded plans. **Prices and contact
 negotiated starting price, `ANNUAL_MONTHS_PAID`, `FOUNDING_OFFER`, `SALES_EMAIL`, `SALES_WHATSAPP` and `COMPANY_LOCATION`.
 Each page shows only its own currency: the main site never shows PKR prices. USD prices are not published yet.
 The Pakistan page offers payment by bank transfer against an invoice (many local companies have no card for an online
-checkout). There is no operator tool yet to put such a company on a paid plan: until there is, it stays on its trial.
+checkout): put such a company on its plan with `scripts/set_plan.py` (see Billing, "Plans paid by invoice").
 
 ### Pages
 
