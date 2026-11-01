@@ -33,3 +33,18 @@ def test_seed_creates_a_valid_demo_company_and_is_idempotent(monkeypatch, client
     assert run(monkeypatch, "--password", PASSWORD) == 0
     with SessionLocal() as db:
         assert db.query(Company).filter(Company.name == seed_demo.COMPANY).count() == 1
+
+
+def test_seed_can_create_a_second_separate_demo_company(monkeypatch, client):
+    assert run(monkeypatch, "--password", PASSWORD) == 0
+    assert run(monkeypatch, "--password", PASSWORD, "--company", "Fresh Demo Co", "--email", "Fresh@Example.com") == 0
+
+    with SessionLocal() as db:
+        names = {c.name for c in db.query(Company)}
+    assert {seed_demo.COMPANY, "Fresh Demo Co"} <= names
+
+    login = client.post("/auth/login", json={"email": "fresh@example.com", "password": PASSWORD})
+    assert login.status_code == 200
+
+    # An email that already belongs to another company is refused.
+    assert run(monkeypatch, "--password", PASSWORD, "--company", "Third Co", "--email", seed_demo.EMAIL) == 1

@@ -13,6 +13,7 @@ company exists, nothing is changed.
 Run:
     py scripts/seed_demo.py
     py scripts/seed_demo.py --password "MyDemoPassw0rd"
+    py scripts/seed_demo.py --company "Fresh Demo Co" --email "fresh@example.com"   # another, separate demo company
 """
 
 import argparse
@@ -139,7 +140,10 @@ SITE_SHARES = (0.4, 0.2, 0.25, 0.15)
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--password", help="Demo user password (generated if omitted)")
+    parser.add_argument("--company", default=COMPANY, help=f"company name (default: {COMPANY})")
+    parser.add_argument("--email", default=EMAIL, help=f"owner sign-in email (default: {EMAIL})")
     args = parser.parse_args()
+    company_name, email = args.company.strip(), args.email.strip().lower()
 
     password = args.password or f"Demo-{secrets.token_urlsafe(9)}1"
     problems = password_problems(password)
@@ -151,23 +155,23 @@ def main() -> int:
     db = SessionLocal()
 
     try:
-        if db.query(Company).filter(Company.name == COMPANY).first():
-            print(f"'{COMPANY}' already exists; nothing changed. Sign in as {EMAIL}.")
+        if db.query(Company).filter(Company.name == company_name).first():
+            print(f"'{company_name}' already exists; nothing changed. Sign in as {email}.")
             return 0
 
-        if db.query(User).filter(User.email == EMAIL).first():
-            print(f"{EMAIL} already belongs to another company; aborting.")
+        if db.query(User).filter(User.email == email).first():
+            print(f"{email} already belongs to another company; aborting.")
             return 1
 
         rng = np.random.default_rng(7)
         today = date.today()
 
-        company = Company(name=COMPANY, is_active=True)
+        company = Company(name=company_name, is_active=True)
         db.add(company)
         db.flush()
 
         db.add(CompanySettings(company_id=company.id))
-        db.add(User(company_id=company.id, email=EMAIL, password_hash=hash_password(password), role="OWNER"))
+        db.add(User(company_id=company.id, email=email, password_hash=hash_password(password), role="OWNER"))
         db.flush()
 
         # Sites: MAIN (default) plus three distribution centres.
@@ -389,10 +393,10 @@ def main() -> int:
         refresh_daily_demand(db, company.id, product_ids)
         db.commit()
 
-        print(f"Created '{COMPANY}': {len(sites)} locations, {len(SUPPLIERS)} suppliers, {len(PRODUCTS) + 1} products, "
+        print(f"Created '{company_name}': {len(sites)} locations, {len(SUPPLIERS)} suppliers, {len(PRODUCTS) + 1} products, "
               f"{offers} supplier offers, {len(BOM)} bill-of-materials lines, {history_rows} demand-history rows, "
               "3 open purchase orders.")
-        print(f"Sign in with:  {EMAIL}  /  {password}")
+        print(f"Sign in with:  {email}  /  {password}")
         return 0
 
     except Exception:
