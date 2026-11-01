@@ -28,6 +28,19 @@ describe("route guard", () => {
     expect(call("/signup").headers.get("location")).toBeNull();
     expect(call("/sso/callback?code=x").headers.get("location")).toBeNull();
     expect(call("/verify-email?token=abc").headers.get("location")).toBeNull();
+    expect(call("/pk/ur").headers.get("location")).toBeNull();
+    expect(call("/terms").headers.get("location")).toBeNull();
+    expect(call("/privacy").headers.get("location")).toBeNull();
+    expect(call("/forgot-password").headers.get("location")).toBeNull();
+    expect(call("/reset-password?token=abc").headers.get("location")).toBeNull();
+  });
+
+  it("keeps terms, privacy and the reset-password link readable when signed in; sends signed-in users away from forgot-password", () => {
+    expect(call("/terms", "scdt_at=abc").headers.get("location")).toBeNull();
+    expect(call("/privacy", "scdt_rt=abc").headers.get("location")).toBeNull();
+    expect(call("/pk/ur", "scdt_at=abc").headers.get("location")).toBeNull();
+    expect(call("/reset-password?token=abc", "scdt_at=abc").headers.get("location")).toBeNull();
+    expect(call("/forgot-password", "scdt_at=abc").headers.get("location")).toBe("https://web.test/overview");
   });
 
   it("sends signed-in users from the home page and sign-up straight into the app", () => {

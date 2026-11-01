@@ -1479,7 +1479,7 @@ def test_email_verification_is_isolated(client, monkeypatch):
     monkeypatch.setattr(notify, "send_email", lambda recipients, message, attachments=(): sent.append(message.text()))
 
     for company, email in (("Alpha Traders", "owner@alpha.example.com"), ("Beta Imports", "owner@beta.example.com")):
-        body = {"company_name": company, "email": email, "password": PASSWORD, "company_id": 1}
+        body = {"company_name": company, "email": email, "password": PASSWORD, "accept_terms": True, "company_id": 1}
         assert client.post("/auth/register", json=body).status_code == 202
 
     alpha_token = re.search(r"verify-email\?token=([A-Za-z0-9_-]+)", sent[0]).group(1)
@@ -1513,3 +1513,31 @@ def test_recommended_alert_rules_stay_in_the_callers_company(client, company_a, 
     a_ids = {r["id"] for r in client.get("/alert-rules", headers=company_a).json()}
     b_ids = {r["id"] for r in client.get("/alert-rules", headers=company_b).json()}
     assert a_ids.isdisjoint(b_ids) and a_ids == {r["id"] for r in added}
+
+
+def test_password_reset_stays_in_the_callers_company(client, company_a, company_b, monkeypatch):
+    # 3.12: an owner can reset only their own company's members; a reset token works only for its own user.
+    import re
+
+    from core import notify
+    from tests.conftest import PASSWORD
+
+    monkeypatch.setenv("SMTP_HOST", "smtp.test")
+    monkeypatch.setenv("SMTP_FROM", "noreply@beacontwin.test")
+    sent = []
+    monkeypatch.setattr(notify, "send_email", lambda recipients, message, attachments=(): sent.append((list(recipients), message.text())))
+
+    b_member = client.post("/users", headers=company_b, json={"email": "viewer@beta.example.com", "password": PASSWORD, "role": "VIEWER"}).json()["id"]
+
+    assert client.post(f"/users/{b_member}/send-password-reset", headers=company_a).status_code == 404
+    assert client.post(f"/users/{b_member}/temporary-password", headers=company_a).status_code == 404
+    assert sent == []
+    assert client.post("/auth/login", json={"email": "viewer@beta.example.com", "password": PASSWORD}).status_code == 200
+
+    # Alpha's own reset link changes Alpha's password only, whatever else the request carries.
+    client.post("/auth/forgot-password", json={"email": "owner@alpha.example.com"})
+    token = re.search(r"reset-password\?token=([A-Za-z0-9_-]+)", sent[0][1]).group(1)
+    body = {"token": token, "new_password": "Brand-new-passw0rd", "user_id": b_member, "company_id": 2}  # pragma: allowlist secret
+    assert client.post("/auth/reset-password", json=body).status_code == 204
+    assert client.post("/auth/login", json={"email": "owner@beta.example.com", "password": PASSWORD}).status_code == 200
+    assert client.post("/auth/login", json={"email": "viewer@beta.example.com", "password": PASSWORD}).status_code == 200

@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   images: { unoptimized: true },
+  // /terms and /privacy read their Markdown at request time: make sure the standalone build copies it.
+  outputFileTracingIncludes: { "/terms": ["./content/legal/**"], "/privacy": ["./content/legal/**"] },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

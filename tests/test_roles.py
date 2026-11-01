@@ -23,6 +23,9 @@ PUBLIC = {("POST", "/auth/register"), ("POST", "/auth/login"), ("POST", "/auth/r
 # 3.12 email verification: the emailed one-time token is the credential; resend always answers the same (no data).
 PUBLIC |= {("POST", "/auth/verify-email"), ("POST", "/auth/resend-verification")}
 
+# 3.12 password reset: the emailed one-time token is the credential; forgot-password always answers the same (no data).
+PUBLIC |= {("POST", "/auth/forgot-password"), ("POST", "/auth/reset-password")}
+
 # Liveness and the API banner (main.py): no data.
 PUBLIC |= {("GET", "/health"), ("GET", "/")}
 

@@ -39,7 +39,7 @@ def _token(api: str, args, password: str) -> str:
     if args.register:
         response = requests.post(
             f"{api}/auth/register",
-            json={"company_name": args.register, "email": args.email, "password": password},
+            json={"company_name": args.register, "email": args.email, "password": password, "accept_terms": True},
             timeout=60,
         )
 

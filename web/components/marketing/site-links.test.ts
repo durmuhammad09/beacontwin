@@ -6,6 +6,7 @@ describe("public site links", () => {
     const pricing = (path: string) => siteLinks(path).find((l) => l.label === "Pricing")!.href;
     expect(pricing("/")).toBe("/#pricing");
     expect(pricing("/pk")).toBe("/pk#pricing");
+    expect(pricing("/pk/ur")).toBe("/pk/ur#pricing");
     expect(pricing("/pkg")).toBe("/#pricing");
   });
 });

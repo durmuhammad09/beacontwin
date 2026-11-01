@@ -87,8 +87,11 @@ export async function login(jar: CookieJar, input: Record<string, unknown>, ip?:
   return { status: 200, body: { user: body.user } };
 }
 
+const TERMS_REQUIRED = "Accept the Terms of Service and Privacy Policy to create an account.";
+
 /** A safe message for a 422 from /auth/register. Only the password rule text (written by the API) is passed through. */
 function registerValidationMessage(body: unknown): string {
+  if (body && typeof body === "object" && (body as { detail?: unknown }).detail === TERMS_REQUIRED) return TERMS_REQUIRED;
   const errors = body && typeof body === "object" && Array.isArray((body as { detail?: unknown }).detail) ? ((body as { detail: unknown[] }).detail) : [];
   for (const error of errors) {
     if (!error || typeof error !== "object") continue;
@@ -96,7 +99,7 @@ function registerValidationMessage(body: unknown): string {
     const field = loc[loc.length - 1];
     if (field === "email") return "Enter a valid work email.";
     if (field === "company_name") return "Enter your company name (2 to 200 characters).";
-    if (field === "password") {
+    if (field === "password" || field === "new_password") {
       const msg = (error as { msg?: unknown }).msg;
       const text = typeof msg === "string" ? msg.replace(/^Value error, /, "") : "";
       return /^Password must contain [a-z0-9 ,]+\.$/i.test(text) ? text : "Choose a stronger password.";
@@ -115,7 +118,9 @@ export async function register(jar: CookieJar, input: Record<string, unknown>, i
   const password = str(input.password, 1, 128);
   if (!companyName || !email || !password) return { status: 422, body: { detail: "Enter your company name, work email and a password." } };
 
-  const result = await postJson("auth/register", { company_name: companyName, email, password }, ip);
+  if (input.accept_terms !== true) return { status: 422, body: { detail: TERMS_REQUIRED } };
+
+  const result = await postJson("auth/register", { company_name: companyName, email, password, accept_terms: true }, ip);
   if (!result) return UNAVAILABLE;
   if (result.response.status === 422) return { status: 422, body: { detail: registerValidationMessage(result.body) } };
   if (result.response.status === 503) return { status: 503, body: { detail: "Sign-up is temporarily unavailable. Please try again later." } };
@@ -154,6 +159,37 @@ export async function verifyEmail(jar: CookieJar, input: Record<string, unknown>
   if (!isTokenResponse(body)) return UNAVAILABLE;
   setSession(jar, body);
   return { status: 200, body: { user: body.user } };
+}
+
+const RESET_INVALID = "This reset link is invalid or has expired. Ask for a new one.";
+const RESET_NO_EMAIL = "Password reset by email is not available yet. Ask your company's owner to set a temporary password.";
+
+/** "Forgot password?": the API answers the same whether or not the address has an account (nothing is revealed). */
+export async function forgotPassword(_jar: CookieJar, input: Record<string, unknown>, ip?: string): Promise<FlowResult> {
+  const email = str(input.email, 3, 320);
+  if (!email) return { status: 422, body: { detail: "Enter your work email." } };
+
+  const result = await postJson("auth/forgot-password", { email }, ip);
+  if (!result) return UNAVAILABLE;
+  if (result.response.status === 422) return { status: 422, body: { detail: "Enter a valid work email." } };
+  if (result.response.status === 503) return { status: 503, body: { detail: RESET_NO_EMAIL } };
+  if (!result.response.ok) return failure(result.response, result.body);
+  return { status: 202, body: { requested: true } };
+}
+
+/** The emailed reset link (/reset-password?token=...): sets the new password. It does not sign in. */
+export async function resetPassword(_jar: CookieJar, input: Record<string, unknown>, ip?: string): Promise<FlowResult> {
+  const token = str(input.token, 20, 200);
+  if (!token) return { status: 400, body: { detail: RESET_INVALID } };
+  const password = str(input.new_password, 1, 128);
+  if (!password) return { status: 422, body: { detail: "Choose a new password." } };
+
+  const result = await postJson("auth/reset-password", { token, new_password: password }, ip);
+  if (!result) return UNAVAILABLE;
+  if (result.response.status === 422) return { status: 422, body: { detail: registerValidationMessage(result.body) } };
+  if (result.response.status === 400) return { status: 400, body: { detail: RESET_INVALID } };
+  if (!result.response.ok) return failure(result.response, result.body);
+  return { status: 200, body: { reset: true } };
 }
 
 /** A new confirmation email. The API answers the same whether or not the address has an account waiting. */

@@ -51,8 +51,13 @@ REGISTRATION_CONFLICT = (
 # REGISTER COMPANY + OWNER
 # ============================================================
 
-def register_user(db: Session, company_name: str, email: str, password: str, verified: bool = True) -> User:
-    """verified=False (3.12, REQUIRE_EMAIL_VERIFICATION): the owner cannot sign in until the emailed link is used."""
+def register_user(
+    db: Session, company_name: str, email: str, password: str, verified: bool = True, terms_version: Optional[str] = None,
+) -> User:
+    """
+    verified=False (3.12, REQUIRE_EMAIL_VERIFICATION): the owner cannot sign in until the emailed link is used.
+    terms_version: the Terms of Service / Privacy Policy version the owner accepted at sign-up (stored with the time).
+    """
 
     email = email.strip().lower()
     company_name = " ".join(company_name.split())
@@ -92,6 +97,8 @@ def register_user(db: Session, company_name: str, email: str, password: str, ver
             password_hash=hash_password(password),
             role="OWNER",
             is_active=True,
+            terms_accepted_at=utcnow() if terms_version else None,
+            terms_version=terms_version,
         )
         db.add(user)
 

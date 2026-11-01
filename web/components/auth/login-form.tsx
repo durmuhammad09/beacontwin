@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { KeyRound, LogIn } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -135,6 +136,11 @@ export function LoginForm() {
             <AlertDescription className="mt-0">Two-step sign-in is on. Sign in with your password, then a code from your app.</AlertDescription>
           </Alert>
         )}
+        {params.get("reset") && !error && step !== "mfa" && (
+          <Alert variant="success" className="mb-4">
+            <AlertDescription className="mt-0">Your password was changed. Sign in with the new password.</AlertDescription>
+          </Alert>
+        )}
         {params.get("mfa") === "off" && !error && (
           <Alert variant="success" className="mb-4">
             <AlertDescription className="mt-0">Two-step sign-in is off. Please sign in again.</AlertDescription>
@@ -158,7 +164,12 @@ export function LoginForm() {
               <Input id={emailId} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!error} aria-describedby={error ? errorId : undefined} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor={passwordId}>Password</Label>
+              <div className="flex items-baseline justify-between gap-3">
+                <Label htmlFor={passwordId}>Password</Label>
+                <Link href="/forgot-password" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+                  Forgot password?
+                </Link>
+              </div>
               <Input id={passwordId} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!error} />
             </div>
             <Button type="submit" size="lg" className="w-full" disabled={busy || !email || !password}>

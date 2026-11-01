@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACCESS_COOKIE, MFA_COOKIE, REFRESH_COOKIE, SSO_VERIFIER_COOKIE } from "./config";
-import { currentUser, login, logout, register, resendVerification, ssoDiscover, ssoExchange, verifyEmail, verifyMfa } from "./auth-flows";
+import { currentUser, forgotPassword, login, logout, register, resendVerification, resetPassword, ssoDiscover, ssoExchange, verifyEmail, verifyMfa } from "./auth-flows";
 import { resetRefreshState } from "./session";
 import { fakeJar, jsonResponse, tokenBody } from "./testing";
 import { createHash } from "node:crypto";
@@ -81,7 +81,7 @@ describe("login", () => {
 });
 
 describe("register", () => {
-  const input = { company_name: "  Acme   Parts ", email: "owner@acme.example", password: TEST_PW };
+  const input = { company_name: "  Acme   Parts ", email: "owner@acme.example", password: TEST_PW, accept_terms: true };
 
   it("creates the account and keeps the tokens only in httpOnly cookies", async () => {
     const jar = fakeJar();
@@ -92,7 +92,7 @@ describe("register", () => {
 
     expect(result.status).toBe(201);
     expect(fetchMock.mock.calls[0]![0]).toBe("http://api.test:8000/auth/register");
-    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({ company_name: "Acme   Parts", email: "owner@acme.example", password: TEST_PW });
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({ company_name: "Acme   Parts", email: "owner@acme.example", password: TEST_PW, accept_terms: true });
     expect(JSON.stringify(result.body)).not.toContain("access-3");
     expect(JSON.stringify(result.body)).not.toContain(tokens.refresh_token);
     expect(jar.store.get(ACCESS_COOKIE)).toBe("access-3");
@@ -309,5 +309,55 @@ describe("currentUser / logout", () => {
     const result = await logout(jar);
     expect(result.status).toBe(200);
     expect(jar.store.size).toBe(0);
+  });
+});
+
+describe("register: terms", () => {
+  it("refuses without accepting the terms, before calling the API", async () => {
+    const result = await register(fakeJar(), { company_name: "Acme", email: "owner@acme.example", password: TEST_PW });
+    expect(result.status).toBe(422);
+    expect(result.body.detail).toMatch(/Terms of Service and Privacy Policy/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("forgotPassword", () => {
+  it("asks the API and answers the same for every address", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ detail: "If an account uses this email address..." }, 202));
+    const result = await forgotPassword(fakeJar(), { email: "a@example.com" });
+    expect(result).toEqual({ status: 202, body: { requested: true } });
+    expect(fetchMock.mock.calls[0]![0]).toBe("http://api.test:8000/auth/forgot-password");
+  });
+
+  it("explains when the server cannot send email, and refuses an empty address", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ detail: "anything" }, 503));
+    const result = await forgotPassword(fakeJar(), { email: "a@example.com" });
+    expect(result.status).toBe(503);
+    expect(result.body.detail).toMatch(/Ask your company's owner/);
+    expect((await forgotPassword(fakeJar(), { email: "" })).status).toBe(422);
+  });
+});
+
+describe("resetPassword", () => {
+  const token = "t".repeat(43);
+
+  it("sets the new password without signing in", async () => {
+    const jar = fakeJar();
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    const result = await resetPassword(jar, { token, new_password: TEST_PW });
+    expect(result).toEqual({ status: 200, body: { reset: true } });
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({ token, new_password: TEST_PW });
+    expect(jar.store.size).toBe(0);
+  });
+
+  it("gives one message for a bad, used or expired link and passes the password rule", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "whatever the API says" }, 400));
+    expect((await resetPassword(fakeJar(), { token, new_password: TEST_PW })).body.detail).toBe("This reset link is invalid or has expired. Ask for a new one.");
+    expect((await resetPassword(fakeJar(), { token: "short", new_password: TEST_PW })).status).toBe(400);
+
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ detail: [{ loc: ["body", "new_password"], msg: "Value error, Password must contain a number." }] }, 422),
+    );
+    expect((await resetPassword(fakeJar(), { token, new_password: "no-digits-here" })).body.detail).toBe("Password must contain a number."); // pragma: allowlist secret
   });
 });

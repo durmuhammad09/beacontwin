@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from api.schemas import MfaChallengeOut
-from core import email_verification, mfa, privacy, sso
+from core import email_verification, legal, mfa, password_reset, privacy, sso
 from core.email_verification import VerificationError
 from database.models import Company, User
 from database.session import get_db, utcnow
@@ -25,11 +25,13 @@ from security.jwt import TokenError
 from security.middleware import client_ip, limiter
 from security.password import hash_password, verify_password
 from security.schemas import (
+    ForgotPasswordRequest,
     LoginRequest,
     PasswordChange,
     RefreshRequest,
     RegisterRequest,
     ResendVerificationRequest,
+    ResetPasswordRequest,
     TokenResponse,
     UserResponse,
     VerificationPending,
@@ -82,6 +84,9 @@ def register(request: Request, payload: RegisterRequest, background: BackgroundT
     if os.getenv("ALLOW_REGISTRATION", "true").lower() != "true":
         raise HTTPException(status_code=403, detail="Self-registration is disabled.")
 
+    if not payload.accept_terms:
+        raise HTTPException(status_code=422, detail="Accept the Terms of Service and Privacy Policy to create an account.")
+
     verify = email_verification.required()
 
     # No account nobody could open: without email the link cannot be sent.
@@ -95,6 +100,7 @@ def register(request: Request, payload: RegisterRequest, background: BackgroundT
             email=payload.email,
             password=payload.password,
             verified=not verify,
+            terms_version=legal.TERMS_VERSION,
         )
     except RegistrationError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -167,6 +173,53 @@ def resend_verification(
             _send_verification(request, background, db, pending[0], "/auth/resend-verification", pending[1])
 
     return _pending(email)
+
+
+# 3.12: the same answer for every address, so the endpoint never reveals whether an account exists.
+RESET_REQUESTED = {"detail": "If an account uses this email address, we sent it a link to set a new password."}
+
+
+@router.post("/forgot-password", status_code=202)
+@limiter.limit("3/minute;10/hour")
+def forgot_password(request: Request, payload: ForgotPasswordRequest, background: BackgroundTasks, db: Session = Depends(get_db)):
+    """
+    3.12: emails a one-time link (WEB_APP_URL/reset-password?token=...) to an active password account; the same 202
+    for every address. 503 when this server cannot send email (ask the company owner instead).
+    """
+
+    if not email_verification.email_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="Password reset by email is not available yet. Ask your company's owner to set a temporary password.",
+        )
+
+    pending = password_reset.request_reset(db, payload.email)
+
+    if pending is not None:
+        user, token = pending
+        background.add_task(password_reset.send, user.email, token)
+        create_audit_log(
+            company_id=user.company_id, user_id=user.id, action="PASSWORD_RESET_REQUESTED", method="POST",
+            path="/auth/forgot-password", status_code=202, ip_address=client_ip(request),
+        )
+
+    return JSONResponse(status_code=202, content=RESET_REQUESTED)
+
+
+@router.post("/reset-password", status_code=204)
+@limiter.limit("10/minute")
+def reset_password(request: Request, payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+    """3.12: sets the new password with the emailed token (once) and signs out every device; it does not sign in."""
+
+    try:
+        user = password_reset.reset(db, payload.token, payload.new_password)
+    except password_reset.ResetError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    create_audit_log(
+        company_id=user.company_id, user_id=user.id, action="PASSWORD_RESET", method="POST",
+        path="/auth/reset-password", status_code=204, ip_address=client_ip(request),
+    )
 
 
 @router.post("/login", response_model=Union[TokenResponse, MfaChallengeOut])

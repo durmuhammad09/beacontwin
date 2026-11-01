@@ -299,6 +299,16 @@ function UsersTab() {
     mutationFn: ({ id, body }: { id: number; body: { role?: string; is_active?: boolean } }) => patch(`/users/${id}`, body),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["users"] }),
   });
+  // 3.12: the owner helps a member who forgot their password: an emailed link, or (no email set up) a temporary password.
+  const [resetFor, setResetFor] = useState<{ email: string; temporary?: string; emailed?: boolean } | null>(null);
+  const sendLink = useMutation({
+    mutationFn: (u: User) => post(`/users/${u.id}/send-password-reset`),
+    onSuccess: (_data, u) => setResetFor({ email: u.email, emailed: true }),
+  });
+  const temporary = useMutation({
+    mutationFn: (u: User) => post<{ temporary_password: string }>(`/users/${u.id}/temporary-password`),
+    onSuccess: (data, u) => setResetFor({ email: u.email, temporary: data.temporary_password }),
+  });
 
   const columns: Column<User>[] = [
     { key: "email", header: "Email", cell: (u) => u.email, sort: (u) => u.email },
@@ -332,6 +342,27 @@ function UsersTab() {
         ),
     },
     { key: "mfa", header: "MFA", cell: (u) => (u.mfa_enabled ? "On" : "Off") },
+    ...(canOwn
+      ? [
+          {
+            key: "password",
+            header: "Password",
+            cell: (u: User) =>
+              u.id !== me.id && u.is_active ? (
+                <div className="flex flex-wrap gap-1.5">
+                  <Button size="sm" variant="outline" onClick={() => sendLink.mutate(u)} disabled={sendLink.isPending} aria-label={`Email a password reset link to ${u.email}`}>
+                    Email reset link
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => temporary.mutate(u)} disabled={temporary.isPending} aria-label={`Set a temporary password for ${u.email}`}>
+                    Temporary password
+                  </Button>
+                </div>
+              ) : (
+                "—"
+              ),
+          },
+        ]
+      : []),
     { key: "last", header: "Last sign-in", cell: (u) => formatDateTime(u.last_login_at), sort: (u) => u.last_login_at },
     { key: "created", header: "Created", cell: (u) => formatDateTime(u.created_at), sort: (u) => u.created_at },
   ];
@@ -339,7 +370,26 @@ function UsersTab() {
   return (
     <div className="space-y-6">
       <QueryBoundary query={users}>{(rows) => (rows.length === 0 ? <EmptyState title="No users" /> : <DataTable caption="Users" columns={columns} rows={rows} rowKey={(u) => u.id} />)}</QueryBoundary>
-      <ActionError error={update.error} />
+      <ActionError error={update.error ?? sendLink.error ?? temporary.error} />
+      {resetFor && (
+        <Alert variant="success" aria-live="polite">
+          <AlertDescription className="mt-0 space-y-1">
+            {resetFor.emailed ? (
+              <span>
+                A link to set a new password was emailed to <b>{resetFor.email}</b>. It works once, for 60 minutes.
+              </span>
+            ) : (
+              <>
+                <span className="block">
+                  Temporary password for <b>{resetFor.email}</b> (shown once; they were signed out everywhere):
+                </span>
+                <code className="block w-fit rounded-md border bg-card px-2 py-1 font-mono text-sm">{resetFor.temporary}</code>
+                <span className="block text-xs">Give it to them in person or by phone, and ask them to change it under My account.</span>
+              </>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
 
       {canOwn ? (
         <Card>

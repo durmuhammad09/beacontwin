@@ -256,6 +256,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forgot Password
+         * @description 3.12: emails a one-time link (WEB_APP_URL/reset-password?token=...) to an active password account; the same 202
+         *     for every address. 503 when this server cannot send email (ask the company owner instead).
+         */
+        post: operations["forgot_password_auth_forgot_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -481,6 +502,26 @@ export interface paths {
          *     for confirmation (nothing is revealed); at most one email per account per minute.
          */
         post: operations["resend_verification_auth_resend_verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description 3.12: sets the new password with the emailed token (once) and signs out every device; it does not sign in.
+         */
+        post: operations["reset_password_auth_reset_password_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3967,6 +4008,47 @@ export interface paths {
         patch: operations["update_user_users__user_id__patch"];
         trace?: never;
     };
+    "/users/{user_id}/send-password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Password Reset
+         * @description 3.12: emails the member a one-time link to set their password (also a way to invite a new user). 503 without SMTP.
+         */
+        post: operations["send_password_reset_users__user_id__send_password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/{user_id}/temporary-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Temporary Password
+         * @description 3.12: replaces the member's password with a random one, shown once to the owner, and signs the member out of
+         *     every device. For when email is not set up; the member should change it under My account.
+         */
+        post: operations["set_temporary_password_users__user_id__temporary_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhook-endpoints": {
         parameters: {
             query?: never;
@@ -5127,6 +5209,17 @@ export interface components {
             forecast_days: number;
             /** Historical Demand */
             historical_demand: number[];
+        };
+        /**
+         * ForgotPasswordRequest
+         * @description 3.12: ask for a password reset link (the answer is the same whether or not the address has an account).
+         */
+        ForgotPasswordRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
         };
         /** FromRecommendationsIn */
         FromRecommendationsIn: {
@@ -6668,6 +6761,11 @@ export interface components {
         };
         /** RegisterRequest */
         RegisterRequest: {
+            /**
+             * Accept Terms
+             * @default false
+             */
+            accept_terms: boolean;
             /** Company Name */
             company_name: string;
             /**
@@ -6685,6 +6783,16 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /**
+         * ResetPasswordRequest
+         * @description 3.12: the emailed one-time token and the new password.
+         */
+        ResetPasswordRequest: {
+            /** New Password */
+            new_password: string;
+            /** Token */
+            token: string;
         };
         /** RoiSettings */
         RoiSettings: {
@@ -8086,6 +8194,14 @@ export interface components {
              */
             rate_multiplier?: number | string | null;
         };
+        /**
+         * TemporaryPasswordOut
+         * @description 3.12: shown once to the owner, who passes it on; the member should change it after signing in.
+         */
+        TemporaryPasswordOut: {
+            /** Temporary Password */
+            temporary_password: string;
+        };
         /** TokenResponse */
         TokenResponse: {
             /** Access Token */
@@ -8860,6 +8976,39 @@ export interface operations {
             };
         };
     };
+    forgot_password_auth_forgot_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_auth_login_post: {
         parameters: {
             query?: never;
@@ -9223,6 +9372,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VerificationPending"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_auth_reset_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -16742,6 +16922,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_password_reset_users__user_id__send_password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_temporary_password_users__user_id__temporary_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemporaryPasswordOut"];
                 };
             };
             /** @description Validation Error */

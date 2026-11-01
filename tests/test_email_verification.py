@@ -12,8 +12,8 @@ from security.jwt import create_access_token
 from tests.conftest import PASSWORD, auth_header, register
 
 
-ALPHA = {"company_name": "Alpha Traders", "email": "Owner@Alpha.example.com", "password": PASSWORD}
-BETA = {"company_name": "Beta Imports", "email": "owner@beta.example.com", "password": PASSWORD}
+ALPHA = {"company_name": "Alpha Traders", "email": "Owner@Alpha.example.com", "password": PASSWORD, "accept_terms": True}
+BETA = {"company_name": "Beta Imports", "email": "owner@beta.example.com", "password": PASSWORD, "accept_terms": True}
 
 
 @pytest.fixture

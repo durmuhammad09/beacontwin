@@ -5,7 +5,9 @@ import { usePathname } from "next/navigation";
 
 /** The public site's section links. On the Pakistan page, "Pricing" stays on that page (PKR prices). */
 export function siteLinks(pathname: string): { href: string; label: string }[] {
-  const pricing = pathname === "/pk" || pathname.startsWith("/pk/") ? "/pk#pricing" : "/#pricing";
+  const pk = pathname === "/pk" || pathname.startsWith("/pk/");
+  // /pk/ur has its own pricing section (id="pricing"), so Pricing stays on that page; every other /pk page uses /pk.
+  const pricing = pathname === "/pk/ur" ? "/pk/ur#pricing" : pk ? "/pk#pricing" : "/#pricing";
   return [
     { href: "/#features", label: "Features" },
     { href: "/#how-it-works", label: "How it works" },

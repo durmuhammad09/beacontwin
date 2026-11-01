@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, MailOpen } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -35,13 +36,14 @@ export function SignupForm() {
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Set when the API asks for the email address to be confirmed first (202, no session yet).
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
   const problems = passwordProblems(password);
-  const ready = company.trim().length >= 2 && email.trim().length >= 3 && problems.length === 0;
+  const ready = company.trim().length >= 2 && email.trim().length >= 3 && problems.length === 0 && terms;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -49,7 +51,7 @@ export function SignupForm() {
     setBusy(true);
     setError(null);
     try {
-      const result = await authRequest<{ verification_required?: boolean; email?: string }>("/register", { company_name: company.trim(), email: email.trim(), password });
+      const result = await authRequest<{ verification_required?: boolean; email?: string }>("/register", { company_name: company.trim(), email: email.trim(), password, accept_terms: terms });
       setPassword("");
       if (result?.verification_required) {
         setPendingEmail(result.email || email.trim());
@@ -117,6 +119,20 @@ export function SignupForm() {
               {password && problems.length ? `Still needs ${problems.join(", ")}.` : "At least 10 characters with a letter and a number."}
             </p>
           </div>
+          <label className="flex items-start gap-2.5 text-sm">
+            <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]" />
+            <span>
+              I agree to the{" "}
+              <Link href="/terms" target="_blank" className="font-medium text-primary underline-offset-4 hover:underline">
+                Terms of Service
+              </Link>{" "}
+              and the{" "}
+              <Link href="/privacy" target="_blank" className="font-medium text-primary underline-offset-4 hover:underline">
+                Privacy Policy
+              </Link>
+              .
+            </span>
+          </label>
           <Button type="submit" size="lg" className="w-full" disabled={busy || !ready}>
             {busy ? "Creating your workspace..." : "Create my workspace"}
             {!busy && <ArrowRight aria-hidden="true" />}

@@ -47,11 +47,11 @@ def test_duplicate_company_and_email_give_same_message(client):
 
     same_company = client.post(
         "/auth/register",
-        json={"company_name": "acme", "email": "b@acme.example.com", "password": PASSWORD},
+        json={"company_name": "acme", "email": "b@acme.example.com", "password": PASSWORD, "accept_terms": True},
     )
     same_email = client.post(
         "/auth/register",
-        json={"company_name": "Other Co", "email": "a@acme.example.com", "password": PASSWORD},
+        json={"company_name": "Other Co", "email": "a@acme.example.com", "password": PASSWORD, "accept_terms": True},
     )
 
     assert same_company.status_code == same_email.status_code == 400

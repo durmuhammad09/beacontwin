@@ -23,7 +23,7 @@ export function makeQueryClient(): QueryClient {
 export function isBrandPage(pathname: string | null): boolean {
   if (pathname === null) return false;
   return (
-    ["/", "/pk", "/login", "/signup", "/verify-email"].includes(pathname) || pathname.startsWith("/pk/") || pathname.startsWith("/sso/")
+    ["/", "/pk", "/terms", "/privacy", "/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"].includes(pathname) || pathname.startsWith("/pk/") || pathname.startsWith("/sso/")
   );
 }
 

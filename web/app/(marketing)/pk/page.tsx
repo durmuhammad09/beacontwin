@@ -29,7 +29,12 @@ export default function PakistanPage() {
     <>
       {/* Hero */}
       <section className="bg-grid border-b">
-        <div className="mx-auto max-w-[900px] space-y-6 px-4 pb-20 pt-16 text-center sm:px-6 lg:pt-24">
+        <div className="mx-auto max-w-[900px] space-y-6 px-4 pb-20 pt-8 text-center sm:px-6 lg:pt-10">
+          <p className="text-end">
+            <Link href="/pk/ur" lang="ur" className="inline-block rounded-md border bg-card px-3 py-1 text-sm font-semibold text-foreground/80 hover:text-primary">
+              اردو
+            </Link>
+          </p>
           <p className="inline-flex items-center gap-2.5 rounded-full border bg-card py-1.5 pl-1.5 pr-4 text-sm text-foreground/80">
             <span className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-bold text-primary-strong">PAKISTAN</span>
             Prices in PKR, paid by bank transfer

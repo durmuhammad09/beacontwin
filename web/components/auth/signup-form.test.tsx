@@ -22,12 +22,13 @@ function setup() {
   );
 }
 
-async function fill(password = GOOD_PW) {
+async function fill(password = GOOD_PW, acceptTerms = true) {
   const user = userEvent.setup();
   setup();
   await user.type(screen.getByLabelText("Company name"), " Acme Parts ");
   await user.type(screen.getByLabelText("Work email"), "owner@acme.example");
   await user.type(screen.getByLabelText("Password"), password);
+  if (acceptTerms) await user.click(screen.getByRole("checkbox", { name: /I agree to the Terms of Service/ }));
   return user;
 }
 
@@ -51,7 +52,7 @@ describe("SignupForm", () => {
     const user = await fill();
     await user.click(screen.getByRole("button", { name: /Create my workspace/ }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/overview"));
-    expect(authRequest).toHaveBeenCalledWith("/register", { company_name: "Acme Parts", email: "owner@acme.example", password: GOOD_PW });
+    expect(authRequest).toHaveBeenCalledWith("/register", { company_name: "Acme Parts", email: "owner@acme.example", password: GOOD_PW, accept_terms: true });
   });
 
   it("shows 'Check your email' instead of opening the app when the address must be confirmed", async () => {
@@ -65,6 +66,13 @@ describe("SignupForm", () => {
     await user.click(screen.getByRole("button", { name: /Resend email/ }));
     await waitFor(() => expect(authRequest).toHaveBeenLastCalledWith("/resend-verification", { email: "owner@acme.example" }));
     expect(await screen.findByText(/a new link is on its way/)).toBeInTheDocument();
+  });
+
+  it("keeps the button off until the terms are accepted, and links to them", async () => {
+    await fill(GOOD_PW, false);
+    expect(screen.getByRole("button", { name: /Create my workspace/ })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
   });
 
   it("keeps the button off until the password meets the rule", async () => {

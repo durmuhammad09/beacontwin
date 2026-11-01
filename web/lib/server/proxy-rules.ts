@@ -23,6 +23,8 @@ const BLOCKED_PREFIXES = [
   "auth/register",
   "auth/verify-email",
   "auth/resend-verification",
+  "auth/forgot-password",
+  "auth/reset-password",
   "auth/sso",
   "auth/mfa/verify",
   "billing/webhooks",

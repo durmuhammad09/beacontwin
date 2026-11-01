@@ -61,3 +61,31 @@ describe("row issues from the API", () => {
     expect(csv.split("\n")[1]).toContain("\'=HYPERLINK");
   });
 });
+
+describe("onboarding template headers", () => {
+  const template: Record<string, string[]> = {
+    suppliers: ["Supplier Name", "Lead Time (days)", "On-time Delivery %", "City", "Country"],
+    products: ["Product Code", "Product Name", "Selling Price", "Currency", "Unit Cost", "Average Daily Sales", "Unit", "Main Supplier", "Product Type", "Track Batches", "Shelf Life (days)", "Category"],
+    locations: ["Location Code", "Location Name", "Type", "City", "Country"],
+    offers: ["Product Code", "Supplier Name", "Unit Cost", "Currency", "Lead Time (days)", "Minimum Order", "Order Multiple", "Preferred", "Supplier's Code"],
+    stock: ["Product Code", "Location Code", "On Hand", "Reserved", "Minimum Stock", "Batch / Lot", "Expiry Date"],
+    demand: ["Date", "Product Code", "Location Code", "Quantity"],
+  };
+  it.each(Object.entries(template))("maps every %s header", (id, headers) => {
+    const m = mapColumns(kind(id), headers);
+    expect(m.missingRequired).toEqual([]);
+    expect(m.ignored).toEqual([]);
+    expect(Object.values(m.matched).sort()).toEqual([...headers].sort());
+  });
+  it("maps the template fields to the right columns", () => {
+    expect(mapColumns(kind("suppliers"), template.suppliers!).matched).toMatchObject({ lead_time: "Lead Time (days)", reliability: "On-time Delivery %" });
+    expect(mapColumns(kind("products"), template.products!).matched).toMatchObject({ daily_demand: "Average Daily Sales", supplier_name: "Main Supplier", track_lots: "Track Batches" });
+    expect(mapColumns(kind("stock"), template.stock!).matched).toMatchObject({ lot_code: "Batch / Lot", safety_stock_override: "Minimum Stock" });
+    expect(mapColumns(kind("offers"), template.offers!).matched).toMatchObject({ supplier_sku: "Supplier's Code", moq: "Minimum Order", lead_time_days: "Lead Time (days)" });
+  });
+  it("reads a reliability of 95 as 95%", () => {
+    expect(convertCell("95", "reliability")).toBe(0.95);
+    expect(convertCell("0.95", "reliability")).toBe(0.95);
+    expect(convertCell("95%", "reliability")).toBe(0.95);
+  });
+});

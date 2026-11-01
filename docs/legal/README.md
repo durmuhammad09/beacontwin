@@ -1,6 +1,8 @@
-# Legal documents (DRAFTS)
+# Legal documents
 
-> **ALL FILES HERE ARE DRAFTS NOT YET REVIEWED BY A LAWYER. Do not publish, link from the website, or sign any of them until a qualified lawyer has reviewed them.** They were written from what the software actually does, so the lawyer can concentrate on law and wording.
+**Published:** the Terms of Service and Privacy Policy were published on the website at /terms and /privacy, effective 2 November 2026, without a lawyer review (owner decision). The served copies are in `web/content/legal/` and must stay identical to `terms-of-service.md` and `privacy-policy.md` here (a test checks this). When you change one, copy it to the other and update the effective date.
+
+The other files here (`data-processing-addendum.md`, `dpa-template.md`, `subprocessors.md`) are still drafts not reviewed by a lawyer and are available to customers on request only. The documents were written from what the software actually does.
 
 ## Files
 

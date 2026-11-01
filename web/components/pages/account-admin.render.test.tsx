@@ -218,3 +218,43 @@ describe("AdministrationPage currency", () => {
     expect(screen.queryByRole("tab", { name: "Password" })).not.toBeInTheDocument();
   });
 });
+
+describe("AdministrationPage users: password help for members", () => {
+  const me = { id: 7, email: "amna@mehran.example.com", role: "OWNER", is_active: true, mfa_enabled: true, last_login_at: null, created_at: "2026-10-01T00:00:00Z" };
+  const member = { id: 9, email: "bilal@mehran.example.com", role: "VIEWER", is_active: true, mfa_enabled: false, last_login_at: null, created_at: "2026-10-02T00:00:00Z" };
+
+  it("owners email a reset link or set a temporary password shown once; not for themselves", async () => {
+    role = "OWNER";
+    get.mockImplementation((path: string) => {
+      if (path === "/settings") return Promise.resolve(SETTINGS);
+      if (path === "/users") return Promise.resolve([me, member]);
+      return Promise.resolve([]);
+    });
+    post.mockImplementation((path: string) =>
+      path === "/users/9/temporary-password" ? Promise.resolve({ temporary_password: "Tmp-abc123-42" }) : Promise.resolve({ detail: "sent" }),
+    );
+    const user = userEvent.setup();
+    setup(<AdministrationPage />);
+
+    await user.click(await screen.findByRole("tab", { name: "Users" }));
+    await user.click(await screen.findByRole("button", { name: "Email a password reset link to bilal@mehran.example.com" }));
+    expect(post).toHaveBeenCalledWith("/users/9/send-password-reset");
+    expect(await screen.findByText(/was emailed to/)).toHaveTextContent("bilal@mehran.example.com");
+
+    await user.click(screen.getByRole("button", { name: "Set a temporary password for bilal@mehran.example.com" }));
+    expect(post).toHaveBeenCalledWith("/users/9/temporary-password");
+    expect(await screen.findByText("Tmp-abc123-42")).toBeInTheDocument();
+
+    expect(screen.queryByRole("button", { name: /amna@mehran\.example\.com/ })).not.toBeInTheDocument();
+  });
+
+  it("admins do not get the password buttons", async () => {
+    get.mockImplementation((path: string) => (path === "/settings" ? Promise.resolve(SETTINGS) : path === "/users" ? Promise.resolve([me, member]) : Promise.resolve([])));
+    const user = userEvent.setup();
+    setup(<AdministrationPage />);
+
+    await user.click(await screen.findByRole("tab", { name: "Users" }));
+    expect(await screen.findByText("bilal@mehran.example.com")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /password reset link/ })).not.toBeInTheDocument();
+  });
+});

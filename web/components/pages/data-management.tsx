@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FileUp } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import { DataTable, type Column } from "@/components/data-table";
+import { SelectField } from "@/components/form-fields";
 import { PageHeader } from "@/components/page-header";
 import { ActionError, EmptyState, QueryBoundary } from "@/components/states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -19,8 +20,30 @@ import { usePermissions } from "@/lib/auth/user";
 import { parseCsv, type ParsedCsv } from "@/lib/csv";
 import { IMPORT_KINDS, buildItems, issuesToCsv, mapColumns, parseRowIssues, type ImportKind, type RowIssue } from "@/lib/imports";
 import { formatNumber, formatPercent, num } from "@/lib/utils";
+import { listSheets, parseXlsx } from "@/lib/xlsx";
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
+
+/** Sheet names (lower case) that hold each import kind in the onboarding workbook or a similar file. */
+const SHEET_NAMES: Record<string, string[]> = {
+  suppliers: ["suppliers", "supplier"],
+  products: ["products", "product", "items"],
+  locations: ["locations", "location", "sites"],
+  stock: ["stock levels", "stock", "inventory"],
+  demand: ["demand history", "sales history", "sales", "demand"],
+  offers: ["supplier offers", "offers", "supplier products"],
+};
+
+export function defaultSheet(kind: ImportKind, sheets: string[]): string {
+  const wanted = [kind.label.toLowerCase(), ...(SHEET_NAMES[kind.id] ?? [])];
+  for (const name of wanted) {
+    const hit = sheets.find((s) => s.trim().toLowerCase() === name);
+    if (hit) return hit;
+  }
+  return sheets[0] ?? "";
+}
+
+const isWorkbook = (file: File) => /\.xlsx$/i.test(file.name);
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
@@ -66,6 +89,8 @@ function ImportPanel({ kind, canImport }: { kind: ImportKind; canImport: boolean
   const updateId = useId();
   const input = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [workbook, setWorkbook] = useState<{ file: File; sheets: string[] } | null>(null);
+  const [sheet, setSheet] = useState("");
   const [csv, setCsv] = useState<ParsedCsv | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [update, setUpdate] = useState(true);
@@ -81,18 +106,44 @@ function ImportPanel({ kind, canImport }: { kind: ImportKind; canImport: boolean
 
   const reset = () => {
     setCsv(null);
+    setWorkbook(null);
+    setSheet("");
     setFileName(null);
     setReadError(null);
     run.reset();
     if (input.current) input.current.value = "";
   };
 
+  const readSheetOf = async (file: File, name: string) => {
+    try {
+      const parsed = await parseXlsx(file, name);
+      if (parsed.rows.length === 0) setReadError(`The sheet "${name}" has no data rows.`);
+      else setCsv(parsed);
+    } catch (cause) {
+      setReadError(cause instanceof Error ? cause.message : "The file could not be read.");
+    }
+  };
+
   const onFile = async (file: File | undefined) => {
     run.reset();
     setReadError(null);
     setCsv(null);
+    setWorkbook(null);
+    setSheet("");
     if (!file) return;
     setFileName(file.name);
+    if (isWorkbook(file)) {
+      try {
+        const sheets = await listSheets(file);
+        const chosen = defaultSheet(kind, sheets);
+        setWorkbook({ file, sheets });
+        setSheet(chosen);
+        await readSheetOf(file, chosen);
+      } catch (cause) {
+        setReadError(cause instanceof Error ? cause.message : "The file could not be read.");
+      }
+      return;
+    }
     if (file.size > MAX_FILE_BYTES) {
       setReadError("The file is larger than 20 MB. Split it into smaller files.");
       return;
@@ -104,6 +155,15 @@ function ImportPanel({ kind, canImport }: { kind: ImportKind; canImport: boolean
     } catch (cause) {
       setReadError(cause instanceof Error ? cause.message : "The file could not be read.");
     }
+  };
+
+  const onSheet = async (name: string) => {
+    if (!workbook) return;
+    run.reset();
+    setReadError(null);
+    setCsv(null);
+    setSheet(name);
+    await readSheetOf(workbook.file, name);
   };
 
   const apiIssues: RowIssue[] = run.error instanceof ApiError ? parseRowIssues(run.error.errors) : [];
@@ -118,14 +178,19 @@ function ImportPanel({ kind, canImport }: { kind: ImportKind; canImport: boolean
       <CardContent className="space-y-5">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1.5">
-            <Label htmlFor={fileId}>CSV file</Label>
-            <Input id={fileId} ref={input} type="file" accept=".csv,text/csv" disabled={!canImport} onChange={(e) => void onFile(e.target.files?.[0])} className="h-auto py-1.5" />
+            <Label htmlFor={fileId}>CSV or Excel file</Label>
+            <Input id={fileId} ref={input} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={!canImport} onChange={(e) => void onFile(e.target.files?.[0])} className="h-auto py-1.5" />
           </div>
           <Button variant="outline" onClick={() => download(`${kind.id}-example.csv`, kind.example)}>
             <Download aria-hidden="true" />
             Example file
           </Button>
-          {csv && (
+          {workbook && workbook.sheets.length > 1 && (
+            <div className="min-w-48">
+              <SelectField label="Sheet" value={sheet} onChange={(v) => void onSheet(v)} options={workbook.sheets.map((n) => [n, n])} hint="This workbook has several sheets: pick the one to import." />
+            </div>
+          )}
+          {(csv || workbook) && (
             <Button variant="ghost" onClick={reset}>
               Clear
             </Button>
@@ -136,7 +201,7 @@ function ImportPanel({ kind, canImport }: { kind: ImportKind; canImport: boolean
           <a href="/downloads/BeaconTwin-data-template.xlsx" download className="font-medium text-primary underline-offset-4 hover:underline">
             Download the Excel template
           </a>{" "}
-          (all sheets in one workbook), fill it in and send it to us to import for you, or save a sheet as CSV and import it here.
+          (all sheets in one workbook), fill it in and import each sheet here (pick the sheet if the file has several), or send it to us to import for you. CSV files work too.
         </p>
         {!canImport && (
           <Alert variant="info">
@@ -263,7 +328,7 @@ function RecordsTable<T extends { id: number }>({ queryKey, path, columns, capti
           </div>
         )}
         <QueryBoundary query={query}>
-          {(rows) => (rows.length === 0 ? <EmptyState title={empty} description="Import a CSV on the Import tab." /> : <DataTable caption={caption} columns={columns} rows={rows} rowKey={(r) => r.id} />)}
+          {(rows) => (rows.length === 0 ? <EmptyState title={empty} description="Import a CSV or Excel file on the Import tab." /> : <DataTable caption={caption} columns={columns} rows={rows} rowKey={(r) => r.id} />)}
         </QueryBoundary>
       </CardContent>
     </Card>
@@ -325,7 +390,7 @@ export function DataManagementPage() {
 
   return (
     <>
-      <PageHeader title="Data management" description="Import suppliers, products, locations, stock, demand history and supplier offers from CSV files, and review what is in your workspace." />
+      <PageHeader title="Data management" description="Import suppliers, products, locations, stock, demand history and supplier offers from CSV or Excel files, and review what is in your workspace." />
       <Tabs defaultValue="import">
         <TabsList aria-label="Data management sections">
           <TabsTrigger value="import">Import</TabsTrigger>

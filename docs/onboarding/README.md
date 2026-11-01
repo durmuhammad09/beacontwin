@@ -46,3 +46,12 @@ The template is generated from `core/import_workbook.py`: after changing a sheet
   `--base-currency` above sets it during the import.
 - Every user switches two-step sign-in on under My account (user menu, top right). Recommend it on the
   onboarding call, at least for the owner and admins.
+
+## When someone cannot sign in
+
+- **Forgot their password:** "Forgot password?" on the sign-in page emails them a link (needs email set up).
+- **A team member:** their owner can email them a reset link or set a temporary password under
+  Administration → Users.
+- **The owner is locked out** (and email is not set up yet): on the server, after checking who is asking (call them
+  back on the number you have on file), run `py scripts/reset_password.py --email <owner's email>` and give them the
+  temporary password it prints. Ask them to change it under My account.

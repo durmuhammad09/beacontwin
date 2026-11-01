@@ -1,14 +1,12 @@
-# BeaconTwin Terms of Service (DRAFT)
+# BeaconTwin Terms of Service
 
-> **DRAFT - NOT YET REVIEWED BY A LAWYER. DO NOT PUBLISH.** Written from what the software does, to shorten the lawyer's work. Items in [square brackets] must be completed or decided by counsel.
-
-**Placeholders in this file:** [LEGAL ENTITY NAME], [REGISTERED ADDRESS], [EFFECTIVE DATE], [GOVERNING LAW AND COURTS], [ARBITRATION / DISPUTE FORUM, if any], [LIABILITY CAP AMOUNT/MULTIPLE], [NOTICE PERIOD FOR CHANGES], [HOSTING PROVIDER, REGION], [SUPPORT HOURS AND CHANNEL, if promised], [PAYMENT DETAILS FOR BANK TRANSFER]
+*Effective date: 2 November 2026*
 
 ---
 
 ## 1. Who we are and what this is
 
-1.1 BeaconTwin ("**we**", "**us**") is operated by [LEGAL ENTITY NAME], [REGISTERED ADDRESS], based in Shaheed Benazirabad, Sindh, Pakistan. Contact: beacontwin.sales@gmail.com, WhatsApp +92 304 8230266.
+1.1 BeaconTwin ("**we**", "**us**") is a business based in Shaheed Benazirabad, Sindh, Pakistan. Contact: beacontwin.sales@gmail.com, WhatsApp +92 304 8230266.
 
 1.2 BeaconTwin is a cloud software service (the "**Service**") that models a business's supply chain: stock, suppliers, demand, purchase orders, risk, forecasts, scenarios and an optional AI assistant. It is for businesses and organisations, not for consumers.
 
@@ -37,7 +35,7 @@
 
 ## 3. Free trial
 
-3.1 New workspaces start with a 14-day free trial of the Growth plan limits [confirm this is still the intended trial plan].
+3.1 New workspaces start with a 14-day free trial of the Growth plan limits.
 
 3.2 When the trial ends and no plan has been bought or put in place by us, the workspace becomes **read-only** (see section 8). Nothing is deleted because a trial ends.
 
@@ -45,7 +43,7 @@
 
 ## 4. Plans and limits
 
-4.1 We offer the plans described on our website at the time of purchase (currently Starter, Growth and Enterprise). Each plan has limits, which as of this draft are:
+4.1 We offer the plans described on our website at the time of purchase (currently Starter, Growth and Enterprise). Each plan has limits, which as of the effective date are:
 
 | Plan | Products | Locations | Users | AI questions per month | Integrations |
 |---|---|---|---|---|---|
@@ -61,19 +59,19 @@
 
 ## 5. Fees, invoicing and payment
 
-5.1 **Price.** Fees are those shown on our website for the Customer's region and chosen plan (monthly or yearly), or in the Order Form. In Pakistan prices are in Pakistani rupees (PKR); elsewhere in the currency shown at purchase. A yearly plan is charged as the stated number of months (currently ten times the monthly price, i.e. two months free) [confirm]. Any introductory or founding-customer discount applies only as stated in writing and for the stated period.
+5.1 **Price.** Fees are those shown on our website for the Customer's region and chosen plan (monthly or yearly), or in the Order Form. In Pakistan prices are in Pakistani rupees (PKR); elsewhere in the currency shown at purchase. A yearly plan is charged as the stated number of months (currently ten times the monthly price, i.e. two months free). Any introductory or founding-customer discount applies only as stated in writing and for the stated period.
 
-5.2 **Taxes.** Prices **exclude** sales tax, VAT, GST, withholding tax and similar taxes. The Customer pays them where they apply [lawyer: confirm treatment of withholding tax and Pakistani sales tax on services, and whether tax invoices must be issued]. Where payment is through our payment partner Paddle (section 5.4), Paddle calculates and collects applicable taxes.
+5.2 **Taxes.** Prices **exclude** sales tax, VAT, GST, withholding tax and similar taxes. The Customer pays them where they apply. Where payment is through our payment partner Paddle (section 5.4), Paddle calculates and collects applicable taxes.
 
-5.3 **Bank transfer against an invoice (Pakistan and by agreement).** For customers who do not pay online, we issue an invoice and put the workspace on the invoiced plan up to and including the last paid day (UTC). The Customer pays by bank transfer to [PAYMENT DETAILS FOR BANK TRANSFER] within [PAYMENT TERM] days of the invoice date. Each paid period is recorded in our system. If the next invoice is not paid by the last paid day, the workspace becomes read-only (section 8) until payment is received and we extend the period. Bank charges are the Customer's cost.
+5.3 **Bank transfer against an invoice (Pakistan and by agreement).** For customers who do not pay online, we issue an invoice and put the workspace on the invoiced plan up to and including the last paid day (UTC). The Customer pays by bank transfer to the bank account given on the invoice within 15 days of the invoice date. Each paid period is recorded in our system. If the next invoice is not paid by the last paid day, the workspace becomes read-only (section 8) until payment is received and we extend the period. Bank charges are the Customer's cost.
 
-5.4 **Online payment through Paddle.** Outside Pakistan (and for customers who prefer it) subscriptions are bought online through Paddle, which acts as **merchant of record**: Paddle sells the subscription to the Customer, collects payment and taxes, issues invoices and handles refunds and chargebacks under Paddle's own terms, which the Customer accepts at checkout. Card and payment details are entered on Paddle's (or, if used, another provider's) hosted pages and never pass through BeaconTwin's systems. We receive only subscription status, plan and seat count. [If Stripe is later used, the seller will be [LEGAL ENTITY NAME], who then handles tax.]
+5.4 **Online payment through Paddle.** Outside Pakistan (and for customers who prefer it) subscriptions are bought online through Paddle, which acts as **merchant of record**: Paddle sells the subscription to the Customer, collects payment and taxes, issues invoices and handles refunds and chargebacks under Paddle's own terms, which the Customer accepts at checkout. Card and payment details are entered on Paddle's (or, if used, another provider's) hosted pages and never pass through BeaconTwin's systems. We receive only subscription status, plan and seat count. If another payment provider such as Stripe is used later, we will say so at checkout and who the seller is.
 
-5.5 **Late payment.** Unpaid invoices may lead to read-only mode (section 8) and, after reasonable notice, suspension (section 14). [Lawyer: late-payment interest, if any.]
+5.5 **Late payment.** Unpaid invoices may lead to read-only mode (section 8) and, after reasonable notice, suspension (section 14).
 
-5.6 **Refunds.** Fees are non-refundable except where the law requires or we agree in writing, or where Paddle's terms provide. [Lawyer: confirm refund policy and consumer-law interaction for any customer who is in fact an individual.]
+5.6 **Refunds.** Fees are non-refundable except where the law requires or we agree in writing, or where Paddle's terms provide.
 
-5.7 **Price changes.** We may change prices for a renewal period by giving at least [NOTICE PERIOD FOR CHANGES] days' notice before that period starts. The Customer may cancel before the change takes effect.
+5.7 **Price changes.** We may change prices for a renewal period by giving at least 30 days' notice before that period starts. The Customer may cancel before the change takes effect.
 
 ## 6. Renewal and cancellation
 
@@ -89,7 +87,7 @@
 
 7.2 **Licence to us.** The Customer grants us a limited licence to host, copy, process and display Customer Data only to provide the Service, keep it secure, support the Customer, and meet legal obligations, as the Customer instructs through its use of the Service.
 
-7.3 **No use of Customer Data for other purposes.** We do not use Customer Data to train AI models, we do not sell it, and the Service has no feature that aggregates or benchmarks one customer's data with others. We do not use Customer Data in aggregated or anonymised form for our own analytics or product marketing. [If the owner later wants to do so, this clause and the Privacy Policy must change first.] We keep operational information about the Service (security and audit logs, error and performance data, billing records) that identifies users only as described in the Privacy Policy.
+7.3 **No use of Customer Data for other purposes.** We do not use Customer Data to train AI models, we do not sell it, and the Service has no feature that aggregates or benchmarks one customer's data with others. We do not use Customer Data in aggregated or anonymised form for our own analytics or product marketing. We keep operational information about the Service (security and audit logs, error and performance data, billing records) that identifies users only as described in the Privacy Policy.
 
 7.4 **Customer responsibilities.** The Customer is responsible for the lawfulness and accuracy of Customer Data, and for having the right to give it to us, including any personal data of its staff, suppliers or contacts. The Customer should not upload special categories of personal data (such as health data) or payment card numbers; the Service is not designed for them.
 
@@ -105,7 +103,7 @@
 
 8.3 Access to full functionality resumes when a valid plan is in place. A subscription that is only "past due" while the payment provider retries a payment keeps write access during that retry period.
 
-8.4 We may delete a workspace that has been read-only for more than [RETENTION PERIOD AFTER LAPSE, e.g. 12 months] after giving the Owner at least [30] days' written notice. [Lawyer/owner: today the software never deletes lapsed workspaces automatically; decide whether to keep this right.]
+8.4 The workspace stays read-only. We delete it when the Customer asks us to, or after it has been read-only for 12 months, in which case we first give the Owner at least 30 days' written notice.
 
 ## 9. Acceptable use
 
@@ -136,7 +134,7 @@
 
 11.2 This does not cover information that is public, already known, independently developed, or lawfully received from others, nor disclosure required by law or authority (with notice where lawful).
 
-11.3 This section survives for [3] years after the Agreement ends, and for trade secrets and Customer Data for as long as they stay confidential.
+11.3 This section survives for 3 years after the Agreement ends, and for trade secrets and Customer Data for as long as they stay confidential.
 
 ## 12. Security
 
@@ -152,17 +150,17 @@
 
 13.1 We aim to keep the Service running but **offer no uptime guarantee or service level (SLA) unless one is agreed in an Order Form.** The Service may be unavailable for maintenance, updates, provider outages or reasons outside our control.
 
-13.2 Support is by email and WhatsApp [SUPPORT HOURS AND CHANNEL, if promised], on a reasonable-efforts basis unless an Order Form says otherwise.
+13.2 Support is by email and WhatsApp, Monday to Saturday, during business hours in Pakistan, on a reasonable-efforts basis unless an Order Form says otherwise.
 
-13.3 Our targets for backup and recovery are internal goals, not promises: logical backups are taken daily and kept for 35 days by default; the recovery targets in our operational documents are 15 minutes (point-in-time recovery) or 24 hours (logical backup) data loss and 4 hours to restore. [Lawyer: decide whether to mention targets at all; recommend not promising them.]
+13.3 Our targets for backup and recovery are internal goals, not promises: logical backups are taken daily and kept for 35 days by default; the recovery targets in our operational documents are 15 minutes (point-in-time recovery) or 24 hours (logical backup) data loss and 4 hours to restore.
 
-13.4 **Hosting.** The Service is hosted with [HOSTING PROVIDER, REGION]. Each region runs as an independent stack; a company's data stays in the region where it registered (see Privacy Policy).
+13.4 **Hosting.** The Service is hosted with a cloud hosting provider. The hosting provider and region of your workspace, the email provider and the other subprocessors are listed on our subprocessor list, which we send on request from beacontwin.sales@gmail.com. Each region runs as an independent stack; a company's data stays in the region where it registered (see Privacy Policy).
 
 ## 14. AI features and decision support
 
 14.1 The Service includes an AI analyst and forecasting, risk, simulation and recommendation tools. These produce estimates and suggestions from the Customer's own data. They are **decision support only**. They may be wrong, incomplete or out of date, particularly if the underlying data is. The Customer must check results before acting and remains responsible for all business decisions (including purchasing, stock, supplier and pricing decisions).
 
-14.2 By default answers are produced by the Service's own rules without an external AI provider. If an AI provider is enabled (a locally hosted model run by us, or a third-party provider as listed in the subprocessor list), the Service sends it the question and the company facts needed to answer, with personal details such as emails, user names, IP addresses and phone numbers removed or masked; business names (products, suppliers, locations) are sent. Details are in the Privacy Policy. An Owner or Admin can turn off AI narration, tool-calling, or the choice of provider in settings. We do not use Customer Data to train models, and we choose providers whose terms [do not allow training on customer inputs - lawyer/owner to confirm for each provider].
+14.2 By default answers are produced by the Service's own rules without an external AI provider. If an AI provider is enabled (a locally hosted model run by us, or a third-party provider as listed in the subprocessor list), the Service sends it the question and the company facts needed to answer, with personal details such as emails, user names, IP addresses and phone numbers removed or masked; business names (products, suppliers, locations) are sent. Details are in the Privacy Policy. An Owner or Admin can turn off AI narration, tool-calling, or the choice of provider in settings. We do not use Customer Data to train models, and we choose providers whose terms do not allow training on customer inputs.
 
 14.3 Numbers in AI answers are checked against the data the model was given; if a number cannot be verified the Service shows the rule-based answer instead. This check reduces but does not remove the risk of error.
 
@@ -172,13 +170,13 @@
 
 15.1 **By the Customer.** The Customer can stop using the Service at any time and cancel as in section 6. The Owner can delete the account (15.5).
 
-15.2 **By us for cause.** We may suspend access (in whole or part) immediately if needed to protect the Service or others, for suspected or actual breach of section 9, or for unpaid fees after notice. We will tell the Customer why where reasonable and restore access once the cause is resolved. We may terminate the Agreement on written notice if a material breach is not fixed within [30] days of notice, or immediately for serious or repeated breach or legal necessity.
+15.2 **By us for cause.** We may suspend access (in whole or part) immediately if needed to protect the Service or others, for suspected or actual breach of section 9, or for unpaid fees after notice. We will tell the Customer why where reasonable and restore access once the cause is resolved. We may terminate the Agreement on written notice if a material breach is not fixed within 30 days of notice, or immediately for serious or repeated breach or legal necessity.
 
-15.3 **By us for convenience.** [Lawyer: decide whether we may end the Service for a Customer with [90] days' notice and a refund of prepaid unused fees.]
+15.3 **By us for convenience.** We may end the Service for a Customer on at least 90 days' written notice, with a refund of prepaid fees for the unused period.
 
 15.4 **Effect.** On termination the Customer's right to use the Service ends, and unpaid fees remain due.
 
-15.5 **Export and deletion.** Before leaving, the Owner can download a full export of the company's data (ZIP of JSON and CSV files; credentials such as passwords and secrets are exported as "[redacted]"). The Owner can request deletion of the account from the Privacy page (it needs the Owner's password, MFA code if on, and typing the company name). The workspace is locked immediately (only Owners can sign in, read, export or cancel) and, unless cancelled, **permanently deleted after a 30-day grace period** (configurable by us, default 30 days). Deletion removes all of the company's data; we keep only a deletion log (former company id, region, dates and row counts, no personal data). Encrypted backups containing the data are overwritten as they expire, by default within 35 days of deletion. Where a paid online subscription exists, we cancel it on deletion; the Customer should check that nothing further is billed.
+15.5 **Export and deletion.** Before leaving, the Owner can download a full export of the company's data (ZIP of JSON and CSV files; credentials such as passwords and secrets are exported as redacted). The Owner can request deletion of the account from the Privacy page (it needs the Owner's password, MFA code if on, and typing the company name). The workspace is locked immediately (only Owners can sign in, read, export or cancel) and, unless cancelled, **permanently deleted after a 30-day grace period** (configurable by us, default 30 days). Deletion removes all of the company's data; we keep only a deletion log (former company id, region, dates and row counts, no personal data). Encrypted backups containing the data are overwritten as they expire, by default within 35 days of deletion. Where a paid online subscription exists, we cancel it on deletion; the Customer should check that nothing further is billed.
 
 15.6 Anything we are required by law to keep (such as invoices and tax records) may be kept for the legally required period.
 
@@ -188,7 +186,7 @@
 
 16.2 We will provide the Service with reasonable skill and care and substantially as described in our documentation.
 
-16.3 **Except as stated, the Service is provided "as is" and "as available".** To the extent the law allows, we disclaim all other warranties, express or implied, including merchantability, fitness for a particular purpose, non-infringement, and that the Service will be uninterrupted or error-free, or that forecasts, risk scores, AI answers or recommendations will be accurate or achieve any business result. [Lawyer: check this is enforceable in each target law.]
+16.3 **Except as stated, the Service is provided "as is" and "as available".** To the extent the law allows, we disclaim all other warranties, express or implied, including merchantability, fitness for a particular purpose, non-infringement, and that the Service will be uninterrupted or error-free, or that forecasts, risk scores, AI answers or recommendations will be accurate or achieve any business result.
 
 ## 17. Limitation of liability
 
@@ -196,7 +194,7 @@
 
 17.2 Subject to 17.1, neither party is liable for indirect or consequential loss, loss of profit, revenue, goodwill or anticipated savings, or loss of data that could have been avoided by using the export function, arising from the Agreement.
 
-17.3 Subject to 17.1, each party's total liability for all claims arising from the Agreement in any 12 months is limited to [LIABILITY CAP AMOUNT/MULTIPLE, e.g. the fees paid or payable in that period].
+17.3 Subject to 17.1, each party's total liability for all claims arising from the Agreement in any 12 months is limited to the fees the Customer paid to us in the 12 months before the claim.
 
 17.4 The Customer is responsible for decisions made using the Service and for losses from wrong or incomplete data it entered.
 
@@ -206,23 +204,21 @@
 
 18.2 We will defend and indemnify the Customer against third-party claims that the Service, used as permitted, infringes that third party's intellectual property rights, provided the Customer promptly notifies us, lets us control the defence and cooperates. We may modify or replace the Service, or end it and refund prepaid fees for the unused period.
 
-18.3 [Lawyer: confirm these are appropriate for each market and add conduct-of-claims wording.]
-
 ## 19. Data protection
 
 19.1 Each party will comply with data-protection laws that apply to it. The Privacy Policy describes our roles and handling. Where the GDPR, UK GDPR or similar laws apply to Customer Data, the Data Processing Addendum applies and forms part of the Agreement.
 
-19.2 We process Customer's personal data in the region where the Customer's workspace was created, and do not move it to another region [hosted at HOSTING PROVIDER, REGION].
+19.2 We process Customer's personal data in the region where the Customer's workspace was created, and do not move it to another region.
 
 ## 20. Changes to these terms and the Service
 
-20.1 We may update these terms. For material changes we will give at least [NOTICE PERIOD FOR CHANGES] days' notice by email to the Owner or in the Service before they apply to existing Customers. If the Customer does not agree, it may cancel before the change takes effect. Continued use after that date means acceptance.
+20.1 We may update these terms. For material changes we will give at least 30 days' notice by email to the Owner or in the Service before they apply to existing Customers. If the Customer does not agree, it may cancel before the change takes effect. Continued use after that date means acceptance.
 
 20.2 We may improve, add or remove features. We will not remove a feature a Customer relies on without reasonable notice where practicable.
 
 ## 21. General
 
-21.1 **Governing law and disputes.** [GOVERNING LAW AND COURTS: suggest the laws of Pakistan and the courts of [CITY], Sindh, for Pakistani customers. For customers in the USA, Canada and the EU, the lawyer should decide whether the same law applies, whether to use arbitration, and what mandatory local consumer or data laws override.] [ARBITRATION / DISPUTE FORUM, if any.]
+21.1 **Governing law and disputes.** The Agreement is governed by the laws of Pakistan, and the courts of Sindh, Pakistan, have jurisdiction. There is no arbitration. Mandatory local laws that cannot be excluded by contract still apply.
 
 21.2 **Entire agreement; severability; waiver.** The Agreement is the whole agreement on its subject. If a term is unenforceable the rest stays valid. Not enforcing a right is not a waiver.
 
@@ -230,17 +226,17 @@
 
 21.4 **Force majeure.** Neither party is liable for failure caused by events beyond reasonable control (including power, network or hosting provider failures, natural disaster, government action).
 
-21.5 **Notices.** We send notices to the Owner's email in the Service, and the Customer sends them to beacontwin.sales@gmail.com. [Add a legal notice address once [REGISTERED ADDRESS] is known.]
+21.5 **Notices.** We send notices to the Owner's email in the Service, and the Customer sends them to beacontwin.sales@gmail.com.
 
-21.6 **Export controls and sanctions.** The Customer will not use the Service in breach of applicable export and sanctions laws. [Lawyer: confirm.]
+21.6 **Export controls and sanctions.** The Customer will not use the Service in breach of applicable export and sanctions laws.
 
 21.7 **Third parties.** No third party has rights to enforce the Agreement.
 
-21.8 **Language.** The English version prevails. [Add local-language versions if needed.]
+21.8 **Language.** The English version prevails.
 
 ## 22. Contact
 
-[LEGAL ENTITY NAME], [REGISTERED ADDRESS], Shaheed Benazirabad, Sindh, Pakistan
+BeaconTwin, Shaheed Benazirabad, Sindh, Pakistan
 Email: beacontwin.sales@gmail.com | WhatsApp: +92 304 8230266
 
-*Effective date: [EFFECTIVE DATE]*
+*Effective date: 2 November 2026*

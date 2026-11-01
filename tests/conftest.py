@@ -85,7 +85,7 @@ def client(monkeypatch):
 def register(client, company: str, email: str) -> dict:
     response = client.post(
         "/auth/register",
-        json={"company_name": company, "email": email, "password": PASSWORD},
+        json={"company_name": company, "email": email, "password": PASSWORD, "accept_terms": True},
     )
     assert response.status_code == 201, response.text
     return response.json()

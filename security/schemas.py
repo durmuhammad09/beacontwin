@@ -22,6 +22,8 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., max_length=128)
     company_name: str = Field(..., min_length=2, max_length=200)
+    # 3.12: the Terms of Service and Privacy Policy must be accepted (checked in the router; stored with the version).
+    accept_terms: bool = False
 
     check_password = field_validator("password")(_check_password)
 
@@ -81,6 +83,27 @@ class VerifyEmailRequest(BaseModel):
 
 class ResendVerificationRequest(BaseModel):
     email: EmailStr
+
+
+class ForgotPasswordRequest(BaseModel):
+    """3.12: ask for a password reset link (the answer is the same whether or not the address has an account)."""
+
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    """3.12: the emailed one-time token and the new password."""
+
+    token: str = Field(..., min_length=20, max_length=200)
+    new_password: str = Field(..., max_length=128)
+
+    check_password = field_validator("new_password")(_check_password)
+
+
+class TemporaryPasswordOut(BaseModel):
+    """3.12: shown once to the owner, who passes it on; the member should change it after signing in."""
+
+    temporary_password: str
 
 
 class UserCreate(BaseModel):

@@ -623,6 +623,26 @@ have no cost.
     verified by the migration. The worker deletes a self-registered company whose only user is still unconfirmed
     after 72 hours (`py worker.py run-once --job unverified_signups`; nightly in the loop); a company with any other
     user is never touched. Audit actions: `EMAIL_VERIFICATION_SENT`, `EMAIL_VERIFIED`, `LOGIN_EMAIL_UNVERIFIED`.
+- **Password reset (3.12, migration 0028; `core/password_reset.py`).**
+  - `POST /auth/forgot-password {email}` always answers the same `202` (no account discovery; 3 per minute and 10
+    per hour per IP, one email per account per minute). An active password account gets a link
+    (`<WEB_APP_URL>/reset-password?token=...`): 256 random bits, only the SHA-256 stored, single use, expires after
+    `PASSWORD_RESET_MINUTES` (default 60, 10-1440); a newer link replaces the older one. SSO-only and deactivated
+    accounts get nothing. Without SMTP it answers `503` (ask the owner instead).
+  - `POST /auth/reset-password {token, new_password}` (password rule as at sign-up) sets the password, ends every
+    session of the user, clears a sign-in lock and confirms the address. It does **not** sign in, so two-step
+    sign-in still applies at the next sign-in. A used, unknown or expired link gets one generic 400.
+  - An OWNER can help a member of their company: `POST /users/{id}/send-password-reset` emails the link (also a way
+    to invite a user added with a placeholder password; 503 without SMTP), and `POST /users/{id}/temporary-password`
+    returns a random temporary password once and signs the member out everywhere. Not for oneself (400), and 404
+    for another company's user. In the web app: Administration → Users.
+  - The operator can help an owner who is locked out: `py scripts/reset_password.py --email <address>` prints a
+    temporary password once (check who is asking first).
+  - Audit actions: `PASSWORD_RESET_REQUESTED`, `PASSWORD_RESET`, `PASSWORD_RESET_SENT_BY_OWNER`,
+    `TEMPORARY_PASSWORD_SET` (the target user id, never a password or token).
+- **Terms at sign-up (3.12, migration 0028).** `POST /auth/register` needs `"accept_terms": true` (422 otherwise);
+  the time and `core.legal.TERMS_VERSION` are stored on the owner (`users.terms_accepted_at`, `terms_version`). The
+  sign-up page has the checkbox with links to `/terms` and `/privacy`.
 - **Other protections.**
   - Per-IP rate limits. The client address comes from (1) `X-SCDT-Client-IP`, only with the shared
     `CLIENT_IP_SECRET` (the web app sends both, so the limits see real users and not the web server, even though
@@ -1916,6 +1936,10 @@ files for other uses (slides, email, social) are in `web/public/brand/` (`beacon
 | `/pk` | everyone | Pakistan page (3.12): prices in PKR (excluding sales tax), yearly price (10 months), the founding-customer offer, free data import, bank-transfer payment, WhatsApp and email contact |
 | `/signup` | signed-out visitors | Self-service trial: company name, work email, password. Creates the company and its OWNER through `POST /api/auth/register` (BFF → `POST /auth/register`; tokens only in httpOnly cookies) and opens the app, or (3.12, `REQUIRE_EMAIL_VERIFICATION=true`) shows "Check your email" with a "Resend email" button. The API's `ALLOW_REGISTRATION=false` turns it off (the page then shows "Self-registration is disabled.") |
 | `/verify-email` | everyone | The emailed confirmation link (3.12): removes the token from the address bar, confirms it through `POST /api/auth/verify-email` (sets the session cookies like sign-in) and opens `/overview` |
+| `/forgot-password` | signed-out visitors | "Forgot password?" from the sign-in page (3.12): asks for a reset link (`POST /api/auth/forgot-password`); the answer never says whether the address has an account |
+| `/reset-password` | everyone | The emailed reset link (3.12): removes the token from the address bar, sets the new password (`POST /api/auth/reset-password`) and opens sign-in |
+| `/terms`, `/privacy` | everyone | Terms of Service and Privacy Policy (3.12), rendered from `web/content/legal/*.md`, which must equal `docs/legal/` (a test checks this). After changing a document: edit `docs/legal`, copy it to `web/content/legal`, and update the effective date and `core.legal.TERMS_VERSION` |
+| `/pk/ur` | everyone | The Pakistan page in Urdu (3.12; Noto Nastaliq Urdu, right to left). Prices come from `web/lib/marketing.ts`; English text changes on `/pk` need the Urdu text updated in `web/app/(marketing)/pk/ur/page.tsx` |
 | `/login` | signed-out visitors | Sign-in (password, MFA, SSO). An unconfirmed owner sees "Verify your email address first" and a "Resend email" button (`POST /api/auth/resend-verification`) |
 | `/overview` and the app pages | signed-in users | The application (it used to live at `/`) |
 
@@ -1931,7 +1955,7 @@ checkout): put such a company on its plan with `scripts/set_plan.py` (see Billin
 
 Overview (`/overview`), Alerts (`/alerts`: inbox, risk trend, rules; ADMIN acts), Inventory Risk, Supplier Risk, Expiry Risk (`/expiry-risk`),
 Supply Network (`/network`: dependency-free SVG map, node details, disruption mode), External Signals (`/signals`), Forecast, Forecast Accuracy (`/forecast-accuracy`: WMAPE, bias, coverage, trend), Replenishment (creates purchase orders), Purchasing (`/purchasing`: PO workflow, approvals and rules, PDF, supplier portal contacts), Bill of Materials (`/bom`: tree, where used, lines), Simulator, Scenarios (`/scenarios`: saved what-ifs, background runs with live progress, compare, share, PDF/Excel export), Alternative Suppliers,
-AI Analyst (streaming), Landed Cost & Tariffs (`/landed-cost`: tariff what-if, landed cost per offer, duty rates with CSV import), ESG & Emissions (`/esg`: estimated Scope 3 emissions, data gaps, switch-supplier trade-off, factors and lanes, CSV export), Executive ROI (`/roi`: monthly measured/estimated figures with their method and the records behind them, PDF, baseline), Data Management (CSV import with a row-error table), Integrations (`/integrations`: ERP connectors, write-only credentials, test, sync, mappings, run history; ADMIN manages, plan limits shown), Administration (settings including the base currency and the
+AI Analyst (streaming), Landed Cost & Tariffs (`/landed-cost`: tariff what-if, landed cost per offer, duty rates with CSV import), ESG & Emissions (`/esg`: estimated Scope 3 emissions, data gaps, switch-supplier trade-off, factors and lanes, CSV export), Executive ROI (`/roi`: monthly measured/estimated figures with their method and the records behind them, PDF, baseline), Data Management (CSV or Excel .xlsx import with a row-error table: the workbook is read in the browser, a Sheet picker appears for several sheets and defaults to the sheet named like the import type, the onboarding workbook's grey hint row is skipped and its headers are recognised; 10 MB and 50,000 rows per sheet), Integrations (`/integrations`: ERP connectors, write-only credentials, test, sync, mappings, run history; ADMIN manages, plan limits shown), Administration (settings including the base currency and the
 company's exchange rates, users, audit log; ADMIN and OWNER), Billing (OWNER) and My account (`/account`, every user, also in the
 user menu: two-step sign-in set-up with a QR code drawn in the page, recovery codes to copy or download, new codes, turning it
 off, and password change; turning MFA on or off and changing the password sign out every session). Every page has loading skeletons, empty states, error states with retry, and role-aware
@@ -3332,9 +3356,9 @@ Interactive docs are at `/docs` (off when `APP_ENV=production` unless `API_DOCS_
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/change-password`, `/auth/verify-email`, `/auth/resend-verification` (3.12); `GET /auth/me` |
+| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/change-password`, `/auth/verify-email`, `/auth/resend-verification`, `/auth/forgot-password`, `/auth/reset-password` (3.12); `GET /auth/me` |
 | Health / metrics (3.3) | `GET /health/live`, `GET /health/ready`, `GET /health`; `GET /metrics` (404 unless `METRICS_ENABLED`, then bearer `METRICS_TOKEN`); see [Observability and operations](#observability-and-operations-33) |
-| Users | `GET/POST /users`, `PATCH /users/{id}` |
+| Users | `GET/POST /users`, `PATCH /users/{id}`, `POST /users/{id}/send-password-reset`, `POST /users/{id}/temporary-password` (3.12, OWNER) |
 | SSO / MFA / SCIM (3.1) | `/auth/sso/*`, `/auth/mfa/*`, `/sso/*` (OWNER), `/scim/v2/*` (SCIM token): see [Single sign-on, MFA and SCIM](#single-sign-on-mfa-and-scim) |
 | Privacy (3.2) | `GET/PUT /privacy/settings`, `POST /privacy/export`, `GET/POST /privacy/delete-account`, `POST /privacy/delete-account/cancel` (OWNER; settings readable by ADMIN; no API keys): see [Privacy, GDPR and data residency](#privacy-gdpr-and-data-residency) |
 | Suppliers | `GET/POST /suppliers`, `POST /suppliers/bulk`, `GET/PATCH/DELETE /suppliers/{id}` (deleting a supplier removes its offers) |

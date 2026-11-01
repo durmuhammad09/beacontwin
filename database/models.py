@@ -265,12 +265,20 @@ class User(Base):
     email_verification_token_hash = Column(String(64), nullable=True)
     email_verification_sent_at = Column(DateTime, nullable=True)
 
+    # Password reset by email (3.12, migration 0028; see core/password_reset.py): only the SHA-256 of the one-time
+    # token is stored, sent_at is its age. terms_*: the Terms and Privacy Policy accepted at self sign-up.
+    password_reset_token_hash = Column(String(64), nullable=True)
+    password_reset_sent_at = Column(DateTime, nullable=True)
+    terms_accepted_at = Column(DateTime, nullable=True)
+    terms_version = Column(String(20), nullable=True)
+
     __table_args__ = (
         # Target of the SCIM group members' composite tenant key.
         UniqueConstraint("company_id", "id", name="uq_users_company_id"),
         CheckConstraint("token_version >= 0", name="ck_users_token_version"),
         CheckConstraint("failed_login_count >= 0", name="ck_users_failed_login_count"),
         Index("uq_users_email_verification_token", "email_verification_token_hash", unique=True),
+        Index("uq_users_password_reset_token", "password_reset_token_hash", unique=True),
     )
 
     @property

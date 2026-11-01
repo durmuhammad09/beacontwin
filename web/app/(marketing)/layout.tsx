@@ -49,6 +49,16 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
           </div>
           <SiteLinks className="flex flex-wrap gap-6" linkClassName="rounded-sm hover:text-primary">
             <li>
+              <Link href="/terms" className="rounded-sm hover:text-primary">
+                Terms
+              </Link>
+            </li>
+            <li>
+              <Link href="/privacy" className="rounded-sm hover:text-primary">
+                Privacy
+              </Link>
+            </li>
+            <li>
               <Link href="/login" className="rounded-sm hover:text-primary">
                 Sign in
               </Link>
