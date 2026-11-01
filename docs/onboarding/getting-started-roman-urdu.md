@@ -6,9 +6,12 @@ jati hain. Sab se zyada waqt data jama karne mein lagta hai, aur import hum aap 
 ## 1. Pehla login (owner)
 
 1. Jis email aur password se register kiya tha, us se login karein.
-2. **Administration → Settings** mein apni **base currency** dekh lein (misaal: **PKR**). Qeematein aur stock ki
-   value isi mein dikhti hain. Data import karte waqt hum ise set kar dete hain. Agar aap doosri currency (USD,
-   CNY, AED) mein kharidte hain to humein bata dein, hum exchange rates daal denge.
+2. **Two-step sign-in (MFA)** on karein: upar daayein apne naam wala menu kholein, **My account and security**, aur
+   phone ki authenticator app ke saath steps poore karein. Jo recovery codes dikhein unhein sambhaal kar rakhein.
+   Apne admins se bhi yahi karwayein.
+3. **Administration → Settings** mein apni **base currency** dekh lein (misaal: **PKR**). Qeematein aur stock ki
+   value isi mein dikhti hain. Agar aap doosri currency (USD, CNY, AED) mein kharidte ya bechte hain, to usi page
+   par **Exchange rates** mein un ke rates daal dein.
 
 ## 2. Apni team ko shamil karein
 

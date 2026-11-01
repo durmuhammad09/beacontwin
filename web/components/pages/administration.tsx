@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { DataTable, type Column } from "@/components/data-table";
 import { CheckField, NumberField, SelectField } from "@/components/form-fields";
@@ -17,13 +16,14 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFilters } from "@/hooks/use-filters";
 import { useLocations } from "@/hooks/use-locations";
-import { authRequest, get, patch, post, put } from "@/lib/api/client";
+import { del, get, patch, post, put } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { useUser, usePermissions, type User } from "@/lib/auth/user";
 import { inRange } from "@/lib/filters";
 import { formatDateTime } from "@/lib/utils";
 
 type Settings = components["schemas"]["SettingsOut"];
+type FxRate = components["schemas"]["FxRateOut"];
 type AuditLog = components["schemas"]["AuditLogOut"];
 
 const RULES: Array<[string, string]> = [
@@ -46,6 +46,7 @@ function SettingsForm({ settings, canEdit }: { settings: Settings; canEdit: bool
   const locations = useLocations();
   const [form, setForm] = useState(() => ({ ...settings }));
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) => setForm((f) => ({ ...f, [key]: value }));
+  const currencyId = useId();
 
   const save = useMutation({
     mutationFn: () =>
@@ -66,6 +67,7 @@ function SettingsForm({ settings, canEdit }: { settings: Settings; canEdit: bool
         ai_narration_enabled: form.ai_narration_enabled,
         ai_tool_calling_enabled: form.ai_tool_calling_enabled,
         ...(form.default_location_id ? { default_location_id: form.default_location_id } : {}),
+        ...(form.base_currency.trim().toUpperCase() !== settings.base_currency ? { base_currency: form.base_currency.trim().toUpperCase() } : {}),
       }),
     onSuccess: () => void queryClient.invalidateQueries(),
   });
@@ -123,10 +125,26 @@ function SettingsForm({ settings, canEdit }: { settings: Settings; canEdit: bool
 
         <Card>
           <CardHeader>
-            <CardTitle>Sourcing</CardTitle>
-            <CardDescription>Base currency: {settings.base_currency} (change it, and manage exchange rates, in the API or the internal dashboard).</CardDescription>
+            <CardTitle>Currency and sourcing</CardTitle>
+            <CardDescription>Stock values and reports are shown in the base currency. Prices keep the currency they were entered in and are converted with the exchange rates below.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor={currencyId}>Base currency</Label>
+              <Input
+                id={currencyId}
+                value={form.base_currency}
+                onChange={(e) => set("base_currency", e.target.value.toUpperCase())}
+                maxLength={3}
+                pattern="[A-Za-z]{3}"
+                title="A 3-letter ISO currency code, for example PKR"
+                className="w-28 uppercase"
+                aria-describedby={`${currencyId}-hint`}
+              />
+              <p id={`${currencyId}-hint`} className="text-xs text-muted-foreground">
+                3-letter code, for example PKR, USD, AED. New prices without a currency use it.
+              </p>
+            </div>
             <SelectField label="When a product has several suppliers, replenishment orders from" value={form.supplier_selection_rule ?? "PREFERRED"} onChange={(v) => set("supplier_selection_rule", v)} options={RULES} />
             <div className="grid gap-4">
               <NumberField label="Concentration high from share" value={form.concentration_high_share ?? 0.5} onChange={(v) => set("concentration_high_share", v)} min={0.05} max={1} step={0.05} hint="One supplier's share of spend or SKUs" />
@@ -164,6 +182,93 @@ function SettingsForm({ settings, canEdit }: { settings: Settings; canEdit: bool
       )}
       {invalid && <p className="text-sm text-destructive">Fill in every number field.</p>}
     </form>
+  );
+}
+
+/** "0.7387600000" -> "0.73876": the API sends rates with fixed decimals. */
+export function trimRate(rate: string | number): string {
+  const text = String(rate);
+  return text.includes(".") ? text.replace(/0+$/, "").replace(/\.$/, "") : text;
+}
+
+/** The company's exchange rates into the base currency (1 unit of the currency = rate base units, from a date). */
+function FxRatesCard({ base, canEdit }: { base: string; canEdit: boolean }) {
+  const queryClient = useQueryClient();
+  const ids = { from: useId(), rate: useId(), date: useId() };
+  const [from, setFrom] = useState("");
+  const [rate, setRate] = useState("");
+  const [effective, setEffective] = useState(() => new Date().toISOString().slice(0, 10));
+  const rates = useQuery({ queryKey: ["fx-rates"], queryFn: () => get<FxRate[]>("/fx-rates", { scope: "company", limit: 500 }) });
+  const refresh = () => void queryClient.invalidateQueries();
+
+  const add = useMutation({
+    mutationFn: () =>
+      post("/fx-rates/bulk", { items: [{ from_currency: from.trim().toUpperCase(), to_currency: base, rate: rate.trim(), effective_date: effective }] }),
+    onSuccess: () => {
+      setRate("");
+      refresh();
+    },
+  });
+  const remove = useMutation({ mutationFn: (id: number) => del(`/fx-rates/${id}`), onSuccess: refresh });
+
+  const columns: Column<FxRate>[] = [
+    { key: "pair", header: "Currency", cell: (r) => `1 ${r.from_currency} = ${trimRate(r.rate)} ${r.to_currency}`, sort: (r) => r.from_currency },
+    { key: "from", header: "From date", cell: (r) => r.effective_date, sort: (r) => r.effective_date },
+    ...(canEdit
+      ? [
+          {
+            key: "del",
+            header: "Actions",
+            cell: (r: FxRate) => (
+              <Button size="sm" variant="outline" onClick={() => remove.mutate(r.id)} disabled={remove.isPending} aria-label={`Delete the ${r.from_currency} rate from ${r.effective_date}`}>
+                Delete
+              </Button>
+            ),
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Exchange rates</CardTitle>
+        <CardDescription>
+          Your rates into {base}. A rate applies from its date until the next one, so add a new row when the rate changes instead of editing the old one.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <QueryBoundary query={rates}>
+          {(rows) => (rows.length === 0 ? <EmptyState title="No exchange rates yet" description={`Add one for each currency you buy or sell in besides ${base}.`} /> : <DataTable caption="Exchange rates" columns={columns} rows={rows} rowKey={(r) => r.id} />)}
+        </QueryBoundary>
+        {canEdit && (
+          <form
+            className="grid gap-3 md:grid-cols-4 md:items-end"
+            onSubmit={(e) => {
+              e.preventDefault();
+              add.mutate();
+            }}
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor={ids.from}>Currency</Label>
+              <Input id={ids.from} required maxLength={3} pattern="[A-Za-z]{3}" value={from} onChange={(e) => setFrom(e.target.value.toUpperCase())} placeholder="e.g. USD" className="uppercase" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={ids.rate}>{`1 ${from || "..."} = ? ${base}`}</Label>
+              <Input id={ids.rate} required inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="e.g. 280.50" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={ids.date}>From date</Label>
+              <Input id={ids.date} type="date" required value={effective} onChange={(e) => setEffective(e.target.value)} />
+            </div>
+            <Button type="submit" disabled={add.isPending || !rate.trim() || from.trim().toUpperCase() === base}>
+              {add.isPending ? "Adding..." : "Add rate"}
+            </Button>
+          </form>
+        )}
+        <ActionError error={add.error ?? remove.error} />
+      </CardContent>
+    </Card>
   );
 }
 
@@ -319,71 +424,28 @@ function AuditTab() {
   );
 }
 
-function PasswordTab() {
-  const router = useRouter();
-  const currentId = useId();
-  const newId = useId();
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const change = useMutation({
-    mutationFn: () => post("/auth/change-password", { current_password: current, new_password: next }),
-    onSuccess: async () => {
-      // The API signs out every session (including this one) when the password changes.
-      try {
-        await authRequest("/logout");
-      } finally {
-        router.replace("/login?changed=1");
-      }
-    },
-  });
-  return (
-    <Card className="max-w-lg">
-      <CardHeader>
-        <CardTitle>Change password</CardTitle>
-        <CardDescription>At least 10 characters with a letter and a number. You will be signed out of every device afterwards.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            change.mutate();
-          }}
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor={currentId}>Current password</Label>
-            <Input id={currentId} type="password" required autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={newId}>New password</Label>
-            <Input id={newId} type="password" required minLength={10} maxLength={128} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
-          </div>
-          <ActionError error={change.error} />
-          <Button type="submit" disabled={change.isPending || !current || next.length < 10}>
-            {change.isPending ? "Changing..." : "Change password"}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
-  );
-}
-
 export function AdministrationPage() {
   const { canAdmin } = usePermissions();
   const settings = useQuery({ queryKey: ["settings"], queryFn: () => get<Settings>("/settings") });
 
   return (
     <>
-      <PageHeader title="Administration" description="Risk and replenishment settings, users, the audit log and your password." />
+      <PageHeader title="Administration" description="Risk, replenishment and currency settings, users and the audit log. Your own password and two-step sign-in are under My account." />
       <Tabs defaultValue="settings">
         <TabsList aria-label="Administration sections">
           <TabsTrigger value="settings">Settings</TabsTrigger>
           {canAdmin && <TabsTrigger value="users">Users</TabsTrigger>}
           {canAdmin && <TabsTrigger value="audit">Audit log</TabsTrigger>}
-          <TabsTrigger value="password">Password</TabsTrigger>
         </TabsList>
         <TabsContent value="settings">
-          <QueryBoundary query={settings}>{(s) => <SettingsForm key={JSON.stringify(s)} settings={s} canEdit={canAdmin} />}</QueryBoundary>
+          <QueryBoundary query={settings}>
+            {(s) => (
+              <div className="space-y-6">
+                <SettingsForm key={JSON.stringify(s)} settings={s} canEdit={canAdmin} />
+                <FxRatesCard base={s.base_currency} canEdit={canAdmin} />
+              </div>
+            )}
+          </QueryBoundary>
         </TabsContent>
         {canAdmin && (
           <TabsContent value="users">
@@ -395,9 +457,6 @@ export function AdministrationPage() {
             <AuditTab />
           </TabsContent>
         )}
-        <TabsContent value="password">
-          <PasswordTab />
-        </TabsContent>
       </Tabs>
     </>
   );

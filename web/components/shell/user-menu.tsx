@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, UserCog } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useUser } from "@/lib/auth/user";
@@ -34,6 +35,12 @@ export function UserMenu({ onLogout, busy }: { onLogout: () => void; busy: boole
           <span>{role}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/account">
+            <UserCog aria-hidden="true" />
+            My account and security
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={onLogout} disabled={busy}>
           <LogOut aria-hidden="true" />
           {busy ? "Signing out..." : "Sign out"}

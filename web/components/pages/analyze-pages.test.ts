@@ -244,7 +244,7 @@ describe("navigation", () => {
   it("lists the new pages in the agreed order", () => {
     const labels = (group: string) => NAV_ITEMS.filter((i) => i.group === group).map((i) => i.label);
     expect(labels("Analyze")).toEqual(["AI Analyst", "Landed Cost & Tariffs", "ESG & Emissions", "Executive ROI"]);
-    expect(labels("Settings")).toEqual(["Data Management", "Integrations", "Administration", "Billing"]);
+    expect(labels("Settings")).toEqual(["Data Management", "Integrations", "Administration", "Billing", "My account"]);
     for (const href of ["/landed-cost", "/esg", "/roi", "/integrations"]) expect(NAV_ITEMS.some((i) => i.href === href)).toBe(true);
   });
 });

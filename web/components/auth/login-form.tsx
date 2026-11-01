@@ -130,6 +130,16 @@ export function LoginForm() {
             <AlertDescription className="mt-0">Your password was changed. Please sign in again.</AlertDescription>
           </Alert>
         )}
+        {params.get("mfa") === "on" && !error && step !== "mfa" && (
+          <Alert variant="success" className="mb-4">
+            <AlertDescription className="mt-0">Two-step sign-in is on. Sign in with your password, then a code from your app.</AlertDescription>
+          </Alert>
+        )}
+        {params.get("mfa") === "off" && !error && (
+          <Alert variant="success" className="mb-4">
+            <AlertDescription className="mt-0">Two-step sign-in is off. Please sign in again.</AlertDescription>
+          </Alert>
+        )}
         {error && (
           <Alert variant="destructive" className="mb-4" id={errorId}>
             <AlertDescription className="mt-0">{error}</AlertDescription>

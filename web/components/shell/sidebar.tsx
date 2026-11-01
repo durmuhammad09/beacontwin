@@ -2,7 +2,7 @@
 
 import {
   Bell, Bot, Boxes, Calculator, ChartLine, ClipboardList, CreditCard, Database, FlaskConical, GitCompareArrows, Hourglass, Layers,
-  LayoutDashboard, Leaf, Network, PackagePlus, Plug, Radar, Settings, ShoppingCart, Split, Target, TrendingUp, Truck,
+  LayoutDashboard, Leaf, Network, PackagePlus, Plug, Radar, Settings, ShoppingCart, Split, Target, TrendingUp, Truck, UserCog,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -38,6 +38,7 @@ const ICONS: Record<string, LucideIcon> = {
   plug: Plug,
   "clipboard-list": ClipboardList,
   settings: Settings,
+  "user-cog": UserCog,
   "credit-card": CreditCard,
 };
 

@@ -41,6 +41,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/integrations", label: "Integrations", icon: "plug", group: "Settings", filters: none, visible: always },
   { href: "/admin", label: "Administration", icon: "settings", group: "Settings", filters: { location: false, dates: true }, visible: (p) => p.canAdmin },
   { href: "/billing", label: "Billing", icon: "credit-card", group: "Settings", filters: none, visible: (p) => p.canOwn },
+  { href: "/account", label: "My account", icon: "user-cog", group: "Settings", filters: none, visible: always },
 ];
 
 export function isActive(item: NavItem, pathname: string): boolean {

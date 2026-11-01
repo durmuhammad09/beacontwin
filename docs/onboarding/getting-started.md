@@ -6,9 +6,12 @@ day: the slow part is collecting the data, and we can do the import for you.
 ## 1. First sign-in (owner)
 
 1. Sign in with the email and password you registered with.
-2. Check your **base currency** under **Administration → Settings** (for example **PKR**): prices and stock values
-   are shown in it. We set it for you when we import your data; tell us if you buy in other currencies (USD, CNY,
-   AED), so we can add the exchange rates.
+2. Turn on **two-step sign-in (MFA)**: open the menu under your name (top right), **My account and security**, and
+   follow the steps with an authenticator app on your phone. Save the recovery codes it shows. Ask your admins to do
+   the same.
+3. Check your **base currency** under **Administration → Settings** (for example **PKR**): prices and stock values
+   are shown in it. If you buy or sell in other currencies (USD, CNY, AED), add their exchange rates on the same page
+   under **Exchange rates**.
 
 ## 2. Invite your team
 

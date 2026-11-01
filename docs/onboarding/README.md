@@ -40,9 +40,9 @@ The template is generated from `core/import_workbook.py`: after changing a sheet
 7. **Remove our user** from their company when they no longer need us (Administration → Users), or keep it only
    with their written agreement.
 
-## Known gaps (to fix in the product)
+## Currency and security
 
-- The web app has no page to switch MFA on (only the sign-in step for users who already have it). Until it has,
-  MFA is set up through the API (`/auth/mfa/enroll`, `/auth/mfa/activate`).
-- The web app shows the base currency but cannot change it, and has no page for exchange rates. Use
-  `--base-currency` above, and `POST /fx-rates/bulk` (or the internal Streamlit dashboard) for rates.
+- The base currency and the exchange rates are under Administration → Settings (ADMIN / OWNER);
+  `--base-currency` above sets it during the import.
+- Every user switches two-step sign-in on under My account (user menu, top right). Recommend it on the
+  onboarding call, at least for the owner and admins.
