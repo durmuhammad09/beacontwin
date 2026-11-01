@@ -1,12 +1,14 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { SiteLinks } from "@/components/marketing/site-links";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { BRAND_VIEWPORT } from "@/lib/brand";
 
 export const metadata: Metadata = { robots: { index: true, follow: true } };
+export const viewport: Viewport = BRAND_VIEWPORT;
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (

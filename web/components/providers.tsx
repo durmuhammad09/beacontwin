@@ -21,7 +21,10 @@ export function makeQueryClient(): QueryClient {
 
 /** The public website and the sign-in pages always use the light brand look; the app follows the user's choice. */
 export function isBrandPage(pathname: string | null): boolean {
-  return pathname === "/" || pathname === "/login" || pathname === "/signup" || pathname === "/verify-email" || !!pathname?.startsWith("/sso/");
+  if (pathname === null) return false;
+  return (
+    ["/", "/pk", "/login", "/signup", "/verify-email"].includes(pathname) || pathname.startsWith("/pk/") || pathname.startsWith("/sso/")
+  );
 }
 
 /** `nonce` is the request's CSP nonce: the theme's inline script needs it to run. */

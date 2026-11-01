@@ -1,9 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { SignupForm } from "@/components/auth/signup-form";
+import { BRAND_VIEWPORT } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Start your free trial" };
+export const viewport: Viewport = BRAND_VIEWPORT;
 
 export default function SignupPage() {
   return (

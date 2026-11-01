@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { LoginForm } from "@/components/auth/login-form";
+import { BRAND_VIEWPORT } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Sign in" };
+export const viewport: Viewport = BRAND_VIEWPORT;
 
 export default function LoginPage() {
   return (
