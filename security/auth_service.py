@@ -14,7 +14,7 @@ from typing import Optional
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from core import billing, privacy
+from core import alerts, billing, privacy
 from core.errors import AccessRefusedError
 from core.stock import ensure_default_location
 from database.models import Company, CompanySettings, RefreshToken, User
@@ -78,6 +78,10 @@ def register_user(db: Session, company_name: str, email: str, password: str, ver
 
         # Every company starts with one default stock location.
         ensure_default_location(db, company.id)
+
+        # 3.12: and with the recommended in-app alert rules, so its first nightly run raises alerts.
+        if alerts.recommended_rules_on_signup():
+            alerts.add_recommended_rules(db, company.id)
 
         # 14-day trial when billing is on (core.billing).
         billing.start_subscription(db, company.id)

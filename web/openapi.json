@@ -13852,6 +13852,40 @@
         ]
       }
     },
+    "/alert-rules/recommended": {
+      "post": {
+        "description": "3.12: add the recommended in-app rules the company does not have yet (by type); returns the ones added.",
+        "operationId": "add_recommended_rules_alert_rules_recommended_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AlertRuleOut"
+                  },
+                  "title": "Response Add Recommended Rules Alert Rules Recommended Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "summary": "Add Recommended Rules",
+        "tags": [
+          "alerts and jobs"
+        ]
+      }
+    },
     "/alert-rules/{rule_id}": {
       "delete": {
         "description": "Deletes the rule with its alerts and notification history (switch it off to keep them).",

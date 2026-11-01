@@ -28,6 +28,8 @@ os.environ["AI_PROVIDER"] = "none"
 os.environ["ALLOW_REGISTRATION"] = "true"
 # 3.12: register() below signs straight in; tests/test_email_verification.py turns verification on per test.
 os.environ["REQUIRE_EMAIL_VERIFICATION"] = "false"
+# 3.12: tests set up the alert rules they need; tests/test_recommended_alert_rules.py turns the defaults on.
+os.environ["ALERT_RULES_ON_SIGNUP"] = "false"
 
 
 from fastapi.testclient import TestClient  # noqa: E402

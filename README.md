@@ -957,6 +957,15 @@ retention limit yet.
 Each rule has one **channel**: `NONE` (in-app inbox only), `EMAIL` (`recipients`), `SLACK` or `TEAMS`
 (`webhook_url`), and an optional **daily digest**.
 
+**Recommended rules (3.12).** A self-registered company starts with one in-app rule of each type above,
+with the default thresholds ("Stock-out within 7 days", "Below reorder point", "Purchase order overdue",
+"Supplier reliability drop", "Demand spike (+50%)", "Stock expiring within 30 days"), so its first nightly
+run already fills the inbox. They send nothing anywhere: email, Slack and Teams need a destination the
+company chooses. `ALERT_RULES_ON_SIGNUP=false` turns this off. Companies created before 3.12 (or that
+deleted rules) use **Add recommended rules** on the Rules tab (`POST /alert-rules/recommended`, ADMIN /
+OWNER): it adds only the types the company has no rule of, so a rule it changed or switched off is never
+duplicated, and returns the rules it added. The demo seeder (`scripts/seed_demo.py`) adds them too.
+
 **Alert lifecycle.**
 
 - An alert's subject (product + location, purchase order, supplier or lot) is its **dedupe key**. While
@@ -996,7 +1005,7 @@ test message.
 
 | Endpoint | Purpose |
 |---|---|
-| `GET/POST /alert-rules`, `GET/PATCH/DELETE /alert-rules/{id}`, `POST /alert-rules/{id}/test` | Rules (writes: ADMIN / OWNER) |
+| `GET/POST /alert-rules`, `GET/PATCH/DELETE /alert-rules/{id}`, `POST /alert-rules/{id}/test`, `POST /alert-rules/recommended` | Rules (writes: ADMIN / OWNER) |
 | `GET /alerts?status=OPEN\|ACKNOWLEDGED\|RESOLVED\|LIVE&severity=&type=&rule_id=&product_id=&location_id=` | The inbox, newest first, `X-Total-Count` |
 | `GET /alerts/{id}`, `POST /alerts/{id}/acknowledge`, `POST /alerts/{id}/resolve` | One alert; acting on it needs ADMIN / OWNER |
 | `GET /risk-snapshots/summary?days=90` | Company trend: one row per night |
@@ -3337,7 +3346,7 @@ Interactive docs are at `/docs` (off when `APP_ENV=production` unless `API_DOCS_
 | FX rates | `GET /fx-rates?scope=all\|company\|global&currency=`, `GET /fx-rates/lookup?from_currency=&to_currency=&on=`, `POST /fx-rates/bulk`, `DELETE /fx-rates/{id}` (own rates only) |
 | Admin | `GET/PUT /settings` (includes `supplier_selection_rule`, `base_currency`, concentration limits, AI provider / narration / tool calling), `GET/PUT /settings/currency-rates` *(deprecated: writes dated company rates effective today, no longer deletes)*, `GET /audit-logs` |
 | Billing | `GET /billing`, `POST /billing/checkout`, `GET /billing/portal` (OWNER only); `POST /billing/webhooks/{paddle\|stripe}` (signature-verified, no JWT) |
-| Alerts and jobs | `GET/POST /alert-rules`, `GET/PATCH/DELETE /alert-rules/{id}`, `POST /alert-rules/{id}/test`, `GET /alerts`, `GET /alerts/{id}`, `POST /alerts/{id}/acknowledge`, `POST /alerts/{id}/resolve`, `GET /risk-snapshots`, `/risk-snapshots/summary`, `/risk-snapshots/products/{id}`, `POST /jobs/run`, `GET /jobs/runs` |
+| Alerts and jobs | `GET/POST /alert-rules`, `GET/PATCH/DELETE /alert-rules/{id}`, `POST /alert-rules/{id}/test`, `POST /alert-rules/recommended`, `GET /alerts`, `GET /alerts/{id}`, `POST /alerts/{id}/acknowledge`, `POST /alerts/{id}/resolve`, `GET /risk-snapshots`, `/risk-snapshots/summary`, `/risk-snapshots/products/{id}`, `POST /jobs/run`, `GET /jobs/runs` |
 | Forecast accuracy | `GET /forecast-accuracy`, `/forecast-accuracy/trend`, `/forecast-accuracy/products/{id}`, `/forecast-models`; `POST /forecast/backtest` (ADMIN) |
 | API keys | `GET/POST /api-keys`, `DELETE /api-keys/{id}` (revoke; OWNER only, signed in) |
 | Webhooks | `GET/POST /webhook-endpoints`, `GET/PATCH/DELETE /webhook-endpoints/{id}`, `POST /webhook-endpoints/{id}/rotate-secret`, `GET /webhook-endpoints/{id}/deliveries` |

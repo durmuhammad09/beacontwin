@@ -103,6 +103,20 @@ def create_rule(
     return _rule_out(rule)
 
 
+@router.post("/alert-rules/recommended", response_model=List[AlertRuleOut])
+@limiter.limit("10/minute")
+def add_recommended_rules(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    """3.12: add the recommended in-app rules the company does not have yet (by type); returns the ones added."""
+
+    added = alerts.add_recommended_rules(db, current_user.company_id, created_by=current_user.id)
+    db.commit()
+    return [_rule_out(rule) for rule in added]
+
+
 @router.get("/alert-rules/{rule_id}", response_model=AlertRuleOut)
 @limiter.limit("60/minute")
 def read_rule(

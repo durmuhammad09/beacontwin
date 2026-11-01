@@ -433,8 +433,19 @@ function RuleDialog({ rule, onClose }: { rule: RuleRow | null; onClose: () => vo
 }
 
 function Rules({ canEdit }: { canEdit: boolean }) {
+  const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ["alert-rules"], queryFn: () => get<RuleRow[]>("/alert-rules") });
   const [editing, setEditing] = useState<RuleRow | "new" | null>(null);
+  // 3.12: the recommended in-app rules the company does not have yet (by type); none are sent anywhere.
+  const recommended = useMutation({
+    mutationFn: () => post<RuleRow[]>("/alert-rules/recommended"),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["alert-rules"] }),
+  });
+  const addRecommended = (
+    <Button variant="outline" onClick={() => recommended.mutate()} disabled={recommended.isPending}>
+      {recommended.isPending ? "Adding..." : "Add recommended rules"}
+    </Button>
+  );
 
   const columns = useMemo<Column<RuleRow>[]>(
     () => [
@@ -469,18 +480,39 @@ function Rules({ canEdit }: { canEdit: boolean }) {
           <CardTitle>Alert rules</CardTitle>
           <CardDescription>What the nightly job checks, and where it notifies.</CardDescription>
         </div>
-        {canEdit && <Button onClick={() => setEditing("new")}>Add a rule</Button>}
+        {canEdit && (
+          <div className="flex flex-wrap gap-2">
+            {addRecommended}
+            <Button onClick={() => setEditing("new")}>Add a rule</Button>
+          </div>
+        )}
       </CardHeader>
       <CardContent className="space-y-3">
         <QueryBoundary query={query}>
           {(rules) =>
             rules.length === 0 ? (
-              <EmptyState title="No alert rules yet" description={canEdit ? "Add a rule; alerts are raised by the nightly job." : "Ask an administrator to add alert rules."} />
+              <EmptyState
+                title="No alert rules yet"
+                description={
+                  canEdit
+                    ? "Start with the recommended rules (stock-outs, reorder points, late orders, supplier reliability, demand spikes, expiry), or add your own. Alerts are raised by the nightly job."
+                    : "Ask an administrator to add alert rules."
+                }
+                action={canEdit ? <div className="mt-2">{addRecommended}</div> : undefined}
+              />
             ) : (
               <DataTable caption="Alert rules" columns={columns} rows={rules} rowKey={(r) => r.id} />
             )
           }
         </QueryBoundary>
+        <ActionError error={recommended.error} />
+        {recommended.isSuccess && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {recommended.data.length === 0
+              ? "You already have a rule of every recommended type."
+              : `Added ${recommended.data.length} recommended rule${recommended.data.length === 1 ? "" : "s"}. They show alerts here; nothing is emailed.`}
+          </p>
+        )}
         {!canEdit && <p className="text-sm text-muted-foreground">Only administrators can change alert rules or acknowledge and resolve alerts.</p>}
       </CardContent>
       {editing !== null && <RuleDialog key={editing === "new" ? "new" : editing.id} rule={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}

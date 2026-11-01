@@ -1501,3 +1501,15 @@ def test_email_verification_is_isolated(client, monkeypatch):
     # Alpha's (verified) resend does nothing to Beta.
     client.post("/auth/resend-verification", json={"email": "owner@alpha.example.com"})
     assert beta().email_verification_token_hash == beta_hash and len(sent) == 2
+
+
+def test_recommended_alert_rules_stay_in_the_callers_company(client, company_a, company_b):
+    # 3.12: POST /alert-rules/recommended adds rules to the caller's company only.
+    added = client.post("/alert-rules/recommended", headers=company_a).json()
+    assert added
+
+    assert client.get("/alert-rules", headers=company_b).json() == []
+    assert client.post("/alert-rules/recommended", headers=company_b).json() != []
+    a_ids = {r["id"] for r in client.get("/alert-rules", headers=company_a).json()}
+    b_ids = {r["id"] for r in client.get("/alert-rules", headers=company_b).json()}
+    assert a_ids.isdisjoint(b_ids) and a_ids == {r["id"] for r in added}

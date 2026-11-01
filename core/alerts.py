@@ -34,6 +34,7 @@ Notifications (after evaluation)
 """
 
 import logging
+import os
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Dict, Iterable, List, Optional, Sequence
@@ -92,6 +93,55 @@ THRESHOLDS = {
     "EXPIRY_RISK": (30.0, 1.0, 730.0),
     "EXTERNAL_EVENT": (None, None, None),  # 3.5: tuned in signal_settings
 }
+
+
+# 3.12: the rules a new company starts with (and the "Add recommended rules"
+# button adds), in-app only: email, Slack and Teams need a destination the
+# company chooses itself. (name, type, threshold; None = the type's default)
+RECOMMENDED_RULES = (
+    ("Stock-out within 7 days", "STOCKOUT_WITHIN_DAYS", 7.0),
+    ("Below reorder point", "BELOW_REORDER_POINT", None),
+    ("Purchase order overdue", "PO_OVERDUE", 0.0),
+    ("Supplier reliability drop", "SUPPLIER_RELIABILITY_DROP", None),
+    ("Demand spike (+50%)", "FORECAST_SPIKE", 0.5),
+    ("Stock expiring within 30 days", "EXPIRY_RISK", 30.0),
+)
+
+
+def recommended_rules_on_signup() -> bool:
+    """ALERT_RULES_ON_SIGNUP (default true): a self-registered company starts with RECOMMENDED_RULES."""
+
+    value = os.getenv("ALERT_RULES_ON_SIGNUP", "true").strip().lower()
+
+    if value not in ("true", "false"):
+        raise RuntimeError("ALERT_RULES_ON_SIGNUP must be true or false.")
+
+    return value == "true"
+
+
+def add_recommended_rules(db: Session, company_id: int, created_by: Optional[int] = None) -> List[AlertRule]:
+    """
+    Add each recommended rule whose type the company has no rule of yet (so a
+    rule the company changed, or switched off, is never duplicated). Returns
+    the rules added; the caller commits.
+    """
+
+    existing = {t for (t,) in db.query(AlertRule.type).filter(AlertRule.company_id == company_id)}
+    added = []
+
+    for name, rule_type, threshold in RECOMMENDED_RULES:
+        if rule_type in existing:
+            continue
+
+        rule = AlertRule(
+            company_id=company_id, name=name, type=rule_type, threshold=check_threshold(rule_type, threshold),
+            channel="NONE", recipients=None, webhook_url=None, digest=False, is_active=True, created_by=created_by,
+        )
+        db.add(rule)
+        added.append(rule)
+
+    db.flush()
+    return added
 
 
 def check_threshold(rule_type: str, threshold: Optional[float]) -> Optional[float]:

@@ -26,7 +26,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from core import ledger  # noqa: E402
+from core import alerts, ledger  # noqa: E402
 from core.services import refresh_daily_demand  # noqa: E402
 from core.stock import ensure_default_location, sync_product_totals  # noqa: E402
 from database.models import (  # noqa: E402
@@ -176,6 +176,7 @@ def main() -> int:
 
         # Sites: MAIN (default) plus three distribution centres.
         main = ensure_default_location(db, company.id)
+        alerts.add_recommended_rules(db, company.id)
         main.name, main.type = "Main warehouse", "WAREHOUSE"
         main.city, main.country, main.timezone = "Hamilton", "CA", "America/Toronto"
         main.latitude, main.longitude = 43.2557, -79.8711
