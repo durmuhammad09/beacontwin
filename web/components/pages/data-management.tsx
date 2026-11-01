@@ -131,6 +131,13 @@ function ImportPanel({ kind, canImport }: { kind: ImportKind; canImport: boolean
             </Button>
           )}
         </div>
+        <p className="text-sm text-muted-foreground">
+          Data in Excel?{" "}
+          <a href="/downloads/BeaconTwin-data-template.xlsx" download className="font-medium text-primary underline-offset-4 hover:underline">
+            Download the Excel template
+          </a>{" "}
+          (all sheets in one workbook), fill it in and send it to us to import for you, or save a sheet as CSV and import it here.
+        </p>
         {!canImport && (
           <Alert variant="info">
             <AlertDescription className="mt-0">You have read-only access. Ask an owner or admin to import data.</AlertDescription>

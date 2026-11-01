@@ -108,7 +108,7 @@ hold across workers.
 | `migrations/` | Alembic migrations |
 | `dashboard/`, `streamlit_app.py` | Streamlit UI (internal tool) |
 | `web/` | 3.11: the customer web frontend (Next.js, BFF sign-in, typed API client); see [Web frontend](#web-frontend-311) |
-| `scripts/` | `backup_db.py` (encrypted backups), `package_release.py` (clean release archives), `export_openapi.py` (OpenAPI document for the web client), `seed_demo.py`, `load_fx_rates.py` (global FX rates from the ECB or CSV), `reconcile_inventory.py` (stock vs ledger check), `demo_data/` (public-dataset demo builder and loader) |
+| `scripts/` | `backup_db.py` (encrypted backups), `package_release.py` (clean release archives), `export_openapi.py` (OpenAPI document for the web client), `seed_demo.py`, `make_import_template.py` and `import_workbook.py` (the Excel onboarding workbook), `set_plan.py` (plans paid by invoice), `load_fx_rates.py` (global FX rates from the ECB or CSV), `reconcile_inventory.py` (stock vs ledger check), `demo_data/` (public-dataset demo builder and loader) |
 | `tests/` | Pytest suite (domain engine, API, auth, tenant isolation, startup config, backups, packaging) |
 | `SECURITY.md` | How to report a vulnerability |
 
@@ -2802,6 +2802,18 @@ to mark it reviewed.
 
 Imports are **atomic**: if any row is invalid, nothing is saved, and the response lists every error by
 row. Rows that match existing records are updated.
+
+**Excel onboarding workbook (3.12).** New customers fill in one workbook,
+`BeaconTwin-data-template.xlsx` (sheets Locations, Suppliers, Products, Supplier Offers, Stock and Sales
+History; row 1 headers, row 2 a grey hint, data from row 3). The Import page links to it
+(`web/public/downloads/`), and `docs/onboarding/` has the customer guides (English and Roman Urdu) and
+our onboarding steps. `scripts/import_workbook.py` checks a filled-in copy (`--check`, no login) and
+imports it into the company of the ADMIN/OWNER it signs in as, sheet by sheet through the bulk endpoints
+below (password from `IMPORT_PASSWORD` or a prompt; `--base-currency PKR` sets the base currency first;
+plain HTTP only to this machine). It reads values the way people type them: `95` or `95%` or `0.95` for
+on-time delivery, `yes`/`haan`, Excel dates, `1,250`, and unit words such as `box`, `case`, `pcs`,
+`dozen`. Errors name the sheet, row and column. The columns are defined in `core/import_workbook.py`;
+`py scripts/make_import_template.py` regenerates the workbook after a change.
 
 | Import | Columns |
 |---|---|
