@@ -61,7 +61,7 @@ describe("AccountPage", () => {
   it("turns two-step sign-in on: password, QR code and key, first code, recovery codes, then sign in again", async () => {
     get.mockResolvedValue(OFF);
     post.mockImplementation((path: string) => {
-      if (path === "/auth/mfa/enroll") return Promise.resolve({ secret: "JBSWY3DPEHPK3PXP", otpauth_uri: "otpauth://totp/BeaconTwin:amna?secret=JBSWY3DPEHPK3PXP&issuer=BeaconTwin" });
+      if (path === "/auth/mfa/enroll") return Promise.resolve({ secret: "JBSWY3DPEHPK3PXP", otpauth_uri: "otpauth://totp/BeaconTwin:amna?secret=JBSWY3DPEHPK3PXP&issuer=BeaconTwin" }); // pragma: allowlist secret
       if (path === "/auth/mfa/activate") return Promise.resolve({ recovery_codes: CODES });
       return Promise.reject(new Error(path));
     });
@@ -71,7 +71,7 @@ describe("AccountPage", () => {
     expect(await screen.findByText("Off")).toBeInTheDocument();
     await user.type(screen.getByLabelText("Your password"), "Str0ngPassword!");
     await user.click(screen.getByRole("button", { name: /set up two-step sign-in/i }));
-    expect(post).toHaveBeenCalledWith("/auth/mfa/enroll", { password: "Str0ngPassword!" });
+    expect(post).toHaveBeenCalledWith("/auth/mfa/enroll", { password: "Str0ngPassword!" }); // pragma: allowlist secret
 
     expect(await screen.findByRole("img", { name: /qr code/i })).toBeInTheDocument();
     expect(screen.getByText("JBSW Y3DP EHPK 3PXP")).toBeInTheDocument();
@@ -119,13 +119,13 @@ describe("AccountPage", () => {
     await user.type(regenPass!, "pw");
     await user.type(screen.getByLabelText("Code from the app"), "654321");
     await user.click(screen.getByRole("button", { name: /make new codes/i }));
-    expect(post).toHaveBeenCalledWith("/auth/mfa/recovery-codes", { password: "pw", code: "654321" });
+    expect(post).toHaveBeenCalledWith("/auth/mfa/recovery-codes", { password: "pw", code: "654321" }); // pragma: allowlist secret
     expect(await screen.findByRole("list", { name: "Recovery codes" })).toHaveTextContent("cccc-3333");
 
     await user.type(offPass!, "pw");
     await user.type(screen.getByLabelText(/or a recovery code/), "aaaa-1111");
     await user.click(screen.getByRole("button", { name: /turn off/i }));
-    expect(post).toHaveBeenCalledWith("/auth/mfa/disable", { password: "pw", recovery_code: "aaaa-1111" });
+    expect(post).toHaveBeenCalledWith("/auth/mfa/disable", { password: "pw", recovery_code: "aaaa-1111" }); // pragma: allowlist secret
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login?mfa=off"));
   });
 
@@ -138,7 +138,7 @@ describe("AccountPage", () => {
     await user.type(await screen.findByLabelText("Current password"), "old-password-1");
     await user.type(screen.getByLabelText("New password"), "new-password-12");
     await user.click(screen.getByRole("button", { name: "Change password" }));
-    expect(post).toHaveBeenCalledWith("/auth/change-password", { current_password: "old-password-1", new_password: "new-password-12" });
+    expect(post).toHaveBeenCalledWith("/auth/change-password", { current_password: "old-password-1", new_password: "new-password-12" }); // pragma: allowlist secret
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login?changed=1"));
   });
 });
