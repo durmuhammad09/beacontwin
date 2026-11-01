@@ -209,9 +209,10 @@ def test_backup_file_contains_no_credentials(client, fernet, tmp_path):
     # 3.1: the MFA secret, recovery codes and MFA state go too (a restored user re-enrols).
     assert backup["header"]["redacted_columns"] == {
         # 3.12: the email verification token hash too (a pending owner asks for a new link after a restore).
+        # 3.12 (0028): a pending password reset link goes too (ask for a new one after a restore).
         "users": [
             "email_verification_token_hash", "mfa_enabled_at", "mfa_last_used_step", "mfa_recovery_code_hashes",
-            "mfa_secret_encrypted", "password_hash",
+            "mfa_secret_encrypted", "password_hash", "password_reset_sent_at", "password_reset_token_hash",
         ],
         # 3.9: supplier portal contacts keep no credentials either (re-invited after a restore).
         "supplier_contacts": ["invite_token_hash", "password_hash"],
