@@ -52,3 +52,12 @@ export const TOOLTIP_STYLE = {
   color: "var(--card-foreground)",
   fontSize: 13,
 };
+
+/**
+ * Shared legend settings: series in the order the chart draws them (Recharts 3 sorts legend entries alphabetically by
+ * default, which put "Low" between "High" and "Medium"), with labels in the text colour rather than the series colour.
+ */
+export const LEGEND_PROPS = {
+  itemSorter: null,
+  formatter: (value: string) => <span style={{ color: "var(--foreground)" }}>{value}</span>,
+};

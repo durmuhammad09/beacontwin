@@ -2,7 +2,7 @@
 
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { SnapshotSummaryPoint } from "@/lib/api/types";
-import { AXIS_TICK, ChartFrame, GRID_STROKE, TOOLTIP_STYLE } from "./chart-frame";
+import { AXIS_TICK, ChartFrame, GRID_STROKE, LEGEND_PROPS, TOOLTIP_STYLE } from "./chart-frame";
 
 export function RiskTrendChart({ points }: { points: SnapshotSummaryPoint[] }) {
   const first = points[0];
@@ -20,7 +20,7 @@ export function RiskTrendChart({ points }: { points: SnapshotSummaryPoint[] }) {
           <XAxis dataKey="snapshot_date" tick={AXIS_TICK} tickLine={false} minTickGap={32} />
           <YAxis allowDecimals={false} tick={AXIS_TICK} tickLine={false} axisLine={false} />
           <Tooltip contentStyle={TOOLTIP_STYLE} />
-          <Legend />
+          <Legend {...LEGEND_PROPS} />
           <Line type="monotone" dataKey="high_risk" name="High risk" stroke="var(--chart-high)" strokeWidth={2} dot={false} />
           <Line type="monotone" dataKey="medium_risk" name="Medium risk" stroke="var(--chart-medium)" strokeWidth={2} strokeDasharray="6 3" dot={false} />
           <Line type="monotone" dataKey="stockout_high" name="Stockout high" stroke="var(--chart-2)" strokeWidth={2} strokeDasharray="2 3" dot={false} />

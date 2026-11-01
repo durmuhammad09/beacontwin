@@ -2,7 +2,7 @@
 
 import { CartesianGrid, Legend, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from "recharts";
 import { DataTable } from "@/components/data-table";
-import { AXIS_TICK, ChartFrame, GRID_STROKE, TOOLTIP_STYLE } from "./chart-frame";
+import { AXIS_TICK, ChartFrame, GRID_STROKE, LEGEND_PROPS, TOOLTIP_STYLE } from "./chart-frame";
 
 export interface CostEmissionPoint {
   name: string;
@@ -43,7 +43,7 @@ export function CostEmissionsScatter({ title, points, currency }: { title: strin
           <YAxis type="number" dataKey="kgco2e" name="kgCO2e per unit" tick={AXIS_TICK} tickLine={false} axisLine={false} width={64} />
           <ZAxis range={[110, 110]} />
           <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ strokeDasharray: "3 3" }} formatter={(v, name) => [Number(v).toFixed(3), String(name)]} labelFormatter={() => ""} />
-          <Legend wrapperStyle={{ fontSize: 12 }} />
+          <Legend {...LEGEND_PROPS} wrapperStyle={{ fontSize: 12 }} />
           <Scatter name="Current supplier" data={current} fill="var(--chart-1)" shape="diamond" />
           <Scatter name="Alternatives" data={others} fill="var(--chart-medium)" shape="circle" />
         </ScatterChart>

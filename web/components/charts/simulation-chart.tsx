@@ -1,7 +1,7 @@
 "use client";
 
 import { Area, Bar, CartesianGrid, ComposedChart, Legend, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AXIS_TICK, ChartFrame, GRID_STROKE, TOOLTIP_STYLE } from "./chart-frame";
+import { AXIS_TICK, ChartFrame, GRID_STROKE, LEGEND_PROPS, TOOLTIP_STYLE } from "./chart-frame";
 
 export interface SimulationDatum {
   day: number;
@@ -31,7 +31,7 @@ export function SimulationChart({
           <XAxis dataKey="day" tick={AXIS_TICK} tickLine={false} label={{ value: "Day", position: "insideBottom", offset: -8, fill: "var(--chart-axis)" }} />
           <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} />
           <Tooltip contentStyle={TOOLTIP_STYLE} />
-          <Legend verticalAlign="top" />
+          <Legend {...LEGEND_PROPS} verticalAlign="top" />
           {disruptionEnd !== null && <ReferenceArea x1={1} x2={disruptionEnd} fill="var(--chart-high)" fillOpacity={0.08} label={{ value: "Disruption", fill: "var(--chart-axis)", fontSize: 12 }} />}
           {data.some((d) => d.band !== undefined) && (
             <>

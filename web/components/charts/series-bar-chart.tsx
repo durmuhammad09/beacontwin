@@ -2,7 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { DataTable } from "@/components/data-table";
-import { AXIS_TICK, ChartFrame, GRID_STROKE, TOOLTIP_STYLE } from "./chart-frame";
+import { AXIS_TICK, ChartFrame, GRID_STROKE, LEGEND_PROPS, TOOLTIP_STYLE } from "./chart-frame";
 
 export interface BarSeries {
   key: string;
@@ -70,7 +70,7 @@ export function SeriesBarChart({
           <XAxis dataKey="name" tick={AXIS_TICK} tickLine={false} interval={0} angle={-30} textAnchor="end" height={64} />
           <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={64} />
           <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "var(--muted)" }} formatter={(v) => format(Number(v))} />
-          <Legend wrapperStyle={{ fontSize: 12 }} />
+          <Legend {...LEGEND_PROPS} wrapperStyle={{ fontSize: 12 }} />
           {series.map((s) => (
             <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color} stackId={stacked ? "total" : undefined} radius={stacked ? 0 : [4, 4, 0, 0]} />
           ))}

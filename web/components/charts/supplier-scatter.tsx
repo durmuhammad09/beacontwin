@@ -4,7 +4,7 @@ import { CartesianGrid, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAx
 import type { SupplierRiskRow } from "@/lib/api/types";
 import { normalizeRisk, RISK_CHART_COLOR } from "@/lib/risk";
 import { num } from "@/lib/utils";
-import { AXIS_TICK, ChartFrame, GRID_STROKE, TOOLTIP_STYLE } from "./chart-frame";
+import { AXIS_TICK, ChartFrame, GRID_STROKE, LEGEND_PROPS, TOOLTIP_STYLE } from "./chart-frame";
 
 export function SupplierScatter({ rows }: { rows: SupplierRiskRow[] }) {
   const series = (["HIGH", "MEDIUM", "LOW"] as const).map((level) => ({
@@ -24,7 +24,7 @@ export function SupplierScatter({ rows }: { rows: SupplierRiskRow[] }) {
           <YAxis type="number" dataKey="reliability" name="Reliability" unit="%" tick={AXIS_TICK} domain={[0, 100]} />
           <ZAxis type="number" dataKey="products" range={[60, 400]} name="Products" />
           <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ strokeDasharray: "3 3" }} />
-          <Legend />
+          <Legend {...LEGEND_PROPS} verticalAlign="top" wrapperStyle={{ paddingBottom: 8 }} />
           {series.map((s) => (
             <Scatter key={s.level} name={s.level.charAt(0) + s.level.slice(1).toLowerCase()} data={s.data} fill={RISK_CHART_COLOR[s.level]} fillOpacity={0.85} isAnimationActive={false} />
           ))}
