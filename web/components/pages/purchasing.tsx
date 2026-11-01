@@ -424,7 +424,7 @@ function OrdersPanel({ orders, names, openOrder }: { orders: PurchaseOrder[]; na
           </Select>
         </div>
         {canPurchase && (
-          <Button onClick={() => drafts.mutate()} disabled={drafts.isPending}>
+          <Button onClick={() => drafts.mutate()} disabled={drafts.isPending} className="h-auto min-h-10 max-w-full whitespace-normal py-2 text-left">
             <FilePlus2 aria-hidden="true" />
             {drafts.isPending ? "Creating drafts..." : "Create drafts from replenishment recommendations"}
           </Button>
